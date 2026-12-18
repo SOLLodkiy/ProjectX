@@ -14,7 +14,12 @@
 | 010 | Прогресс: уровни, достижения и серии | [010-progression.md](010-progression.md) | 17 |
 | 011 | Случайные события и сундуки | [011-random-events.md](011-random-events.md) | 18 |
 | 012 | Косметика, питомец и звук | [012-cosmetics-and-pet.md](012-cosmetics-and-pet.md) | 19 |
-| 013 | Разброс цен | [013-price-spread.md](013-price-spread.md) | 21 |
+| 013 | Разброс цен | [013-price-spread.md](013-price-spread.md) | 25 |
 | 014 | Новые усложнения от пользователя | [014-more-hardships.md](014-more-hardships.md) | 16 |
 | 015 | Усложнения «Лабиринт» и «Без очков» | [015-maze-and-no-glasses.md](015-maze-and-no-glasses.md) | после 20 |
 | 016 | Пропуск усложнения за монетки | [016-paid-skip.md](016-paid-skip.md) | после 20 |
+| 017 | Престиж | [017-prestige.md](017-prestige.md) | 22 |
+| 018 | Пари с самим собой | [018-self-bet.md](018-self-bet.md) | 23 |
+| 019 | Усложнения «Комбо», «Пол — это лава» и «Курсор-змейка» | [019-combo-lava-snake.md](019-combo-lava-snake.md) | 21 |
+| 020 | Развитие питомца | [020-pet-growth.md](020-pet-growth.md) | 24 |
+| 021 | Карточки усложнений и событий | [021-cards.md](021-cards.md) | 23 |
