@@ -45,6 +45,7 @@ public sealed class ProgressModule : IModule
         context.Events.Subscribe<ClickCounted>(tracker.OnClick);
         context.Events.Subscribe<CoinsEarned>(tracker.OnEarned);
         context.Events.Subscribe<CoinsSpent>(tracker.OnSpent);
+        context.Events.Subscribe<CoinsRefunded>(tracker.OnRefunded);
         context.Events.Subscribe<MediaTimeCounted>(tracker.OnMedia);
         context.Events.Subscribe<ItemUnlocked>(tracker.OnUnlock);
         context.Events.Subscribe<UpgradePurchased>(tracker.OnUpgrade);

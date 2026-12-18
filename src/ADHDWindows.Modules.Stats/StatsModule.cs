@@ -50,6 +50,7 @@ public sealed class StatsModule : IModule
 
         context.Events.Subscribe<CoinsEarned>(recorder.OnEarned);
         context.Events.Subscribe<CoinsSpent>(recorder.OnSpent);
+        context.Events.Subscribe<CoinsRefunded>(recorder.OnRefunded);
         context.Events.Subscribe<ClickCounted>(recorder.OnClick);
         context.Events.Subscribe<MediaTimeCounted>(recorder.OnMedia);
         context.Events.Subscribe<StatCounted>(recorder.OnCounter);

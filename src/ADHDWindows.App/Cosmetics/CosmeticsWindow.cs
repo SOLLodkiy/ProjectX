@@ -370,6 +370,7 @@ internal sealed class CosmeticRow : PixelFrame
         {
             Button.Visibility = Visibility.Collapsed;
             _status.Text = item.UnlockLevel > 0 ? _texts.Get("cosmetics.fromLevel", item.UnlockLevel)
+                : item.Cards ? _texts.Get("cosmetics.fromCards")
                 : item.Chest ? _texts.Get("cosmetics.fromChest")
                 : _texts.Get("cosmetics.fromSeason");
             _status.Foreground = PixelAssets.Current.Brush("mist");

@@ -59,6 +59,9 @@ public sealed record CosmeticItem(
     /// <summary>Название основной анимации: курсор, монетка и эффекты состоят из неё одной.</summary>
     public const string DefaultAnimation = "default";
 
+    /// <summary>Выдаётся только за собранный набор карточек.</summary>
+    public bool Cards { get; init; }
+
     public bool ForSale => Price > 0 && UnlockLevel == 0 && !Starter;
 
     /// <summary>Кадры анимации или основной, если такой нет. Пустой список — картинок нет (тема, скин монет).</summary>

@@ -1,6 +1,6 @@
 // Фоновая часть расширения. Связь с программой идёт через мост native messaging.
 // Пока программа не запущена, ничего не блокируется: так же, как после выхода из неё размораживаются программы.
-import { blockedTarget, buildDnrRules, hostOf, isPageAllowed, pageOf } from "./rules.js";
+import { blockedTarget, buildDnrRules, hostOf, isPageAllowed, pageOf, sitesOf } from "./rules.js";
 
 const api = globalThis.browser ?? globalThis.chrome;
 const HostName = "com.adhdwindows.bridge";
@@ -9,6 +9,7 @@ const RequestTimeout = 10000;
 const ReconnectDelay = 5000;
 const ReportDelay = 250;
 const MediaDelay = 150;
+const SitesDelay = 150;
 const MediaLifetime = 6000;
 
 let port = null;
@@ -17,6 +18,9 @@ let rules = [];
 // Пропуски заданий: коды страниц, открытых бесплатно. Страницы заданий: код → { select, scroll }.
 let passes = [];
 let watch = new Map();
+// Сайты, о которых программа просила сообщать, например сайт из пари «не открою». Об остальных ничего не отправляется.
+let watchedSites = [];
+let sitesTimer = null;
 let nextId = 1;
 let reportTimer = null;
 let reconnectTimer = null;
@@ -78,11 +82,13 @@ async function handle(message) {
       rules = Array.isArray(message.rules) ? message.rules : [];
       passes = Array.isArray(message.passes) ? message.passes.filter((page) => typeof page === "string" && page.length > 0) : [];
       watch = readWatch(message.watch);
+      watchedSites = Array.isArray(message.sites) ? message.sites.filter((site) => typeof site === "string" && site.length > 0) : [];
       await applyRules();
       await enforceTabs();
       await updateWatchers();
       reportWindows();
       reportMedia();
+      reportSites();
       break;
     case "reply": {
       const request = pending.get(message.id);
@@ -99,7 +105,7 @@ async function handle(message) {
 
 async function sendHello() {
   const incognito = await api.extension.isAllowedIncognitoAccess();
-  post({ type: "hello", browser: browserName(), version: api.runtime.getManifest().version, incognito });
+  post({ type: "hello", browser: browserName(), version: api.runtime.getManifest().version, incognito, sites: true });
 }
 
 async function goOffline() {
@@ -107,6 +113,7 @@ async function goOffline() {
   rules = [];
   passes = [];
   watch = new Map();
+  watchedSites = [];
   for (const request of pending.values()) {
     clearTimeout(request.timer);
     request.resolve({ offline: true });
@@ -272,6 +279,24 @@ function reportWindows() {
   }, ReportDelay);
 }
 
+/** Сайты из списка наблюдения в выбранной вкладке окна, которое в фокусе. Без списка сообщать нечего. */
+function reportSites() {
+  clearTimeout(sitesTimer);
+  if (watchedSites.length === 0) {
+    return;
+  }
+
+  sitesTimer = setTimeout(async () => {
+    if (!port || !online) {
+      return;
+    }
+
+    const windows = await api.windows.getAll({ populate: true });
+    const tab = windows.find((window) => window.focused)?.tabs?.find((item) => item.active);
+    post({ type: "sites", onScreen: sitesOf(watchedSites, tab?.url) });
+  }, SitesDelay);
+}
+
 /** Снимки плееров всех вкладок. Видео засчитывается, только если вкладка выбрана в окне, которое в фокусе. */
 function reportMedia() {
   clearTimeout(mediaTimer);
@@ -313,6 +338,15 @@ function reportMedia() {
     post({ type: "media", tabs });
   }, MediaDelay);
 }
+
+api.tabs.onUpdated.addListener((tabId, change) => {
+  if (change.url !== undefined || change.status === "complete") {
+    reportSites();
+  }
+});
+api.tabs.onActivated.addListener(reportSites);
+api.tabs.onRemoved.addListener(reportSites);
+api.windows.onFocusChanged.addListener(reportSites);
 
 async function trackFocus() {
   try {

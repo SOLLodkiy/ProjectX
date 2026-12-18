@@ -107,6 +107,28 @@ public sealed class CoinEconomy(IKeyValueStore saves, IEventBus events, TimeProv
         return credited;
     }
 
+    public long EarnExact(string source, long amount)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var (credited, balance) = Credit(amount, income: true);
+        if (credited > 0)
+        {
+            events.Publish(new CoinsEarned(source, credited, balance));
+        }
+
+        return credited;
+    }
+
+    public void Refund(long amount, string reason)
+    {
+        ArgumentNullException.ThrowIfNull(reason);
+        var (credited, balance) = Credit(amount, income: false);
+        if (credited > 0)
+        {
+            events.Publish(new CoinsRefunded(reason, credited, balance));
+        }
+    }
+
     public bool TrySpend(long amount, string reason)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(amount);
@@ -154,6 +176,23 @@ public sealed class CoinEconomy(IKeyValueStore saves, IEventBus events, TimeProv
                 _modifiers.RemoveAt(_modifiers.FindIndex(item => ReferenceEquals(item, modifier)));
             }
         });
+    }
+
+    private (long Credited, long Balance) Credit(long amount, bool income)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(amount);
+        lock (_lock)
+        {
+            var credited = Math.Min(amount, long.MaxValue - _balance);
+            _balance += credited;
+            if (income)
+            {
+                _rate.Add(credited);
+            }
+
+            saves.Set(BalanceKey, _balance);
+            return (credited, _balance);
+        }
     }
 
     private decimal Calculate(string source, decimal baseAmount)

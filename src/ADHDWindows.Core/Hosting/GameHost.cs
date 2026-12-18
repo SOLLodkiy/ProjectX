@@ -84,6 +84,7 @@ public sealed class GameHost : IDisposable
         // Покупка записывается сразу: после сбоя она не должна пропасть до следующего автосохранения.
         _events.Subscribe<ItemUnlocked>(_ => Save());
         _events.Subscribe<SaveRequested>(_ => Save());
+        _events.Subscribe<AtomicSaveRequested>(request => SaveTogether(request.Apply));
         _events.Subscribe<CycleResetRequested>(ResetCycle);
         _modules.Start(ModuleLoader.Load(_paths.ModulesDir, _log));
         _events.Publish(new AppStarted());
@@ -143,13 +144,18 @@ public sealed class GameHost : IDisposable
     /// Новый круг престижа. Пока сбрасываются кошелёк и модули, на диск ничего не пишется, даже автосохранением,
     /// поэтому сбой посередине оставляет прежнее сохранение нетронутым.
     /// </summary>
-    private void ResetCycle(CycleResetRequested request)
+    private void ResetCycle(CycleResetRequested request) => SaveTogether(() =>
+    {
+        request.Apply();
+        _economy.Reset(request.StartBalance);
+        _events.Publish(new CycleReset());
+    });
+
+    private void SaveTogether(Action apply)
     {
         using (_saves.HoldWrites())
         {
-            request.Apply();
-            _economy.Reset(request.StartBalance);
-            _events.Publish(new CycleReset());
+            apply();
         }
 
         Save();

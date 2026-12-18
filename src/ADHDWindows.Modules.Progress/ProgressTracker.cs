@@ -1,3 +1,4 @@
+using ADHDWindows.Core.Bets;
 using ADHDWindows.Core.Economy;
 using ADHDWindows.Core.Events;
 using ADHDWindows.Core.Hardships;
@@ -178,10 +179,18 @@ public sealed class ProgressTracker
 
         Change(state =>
         {
-            Add(state, ProgressMetrics.Spent, spent.Amount);
+            // Ставка пари может вернуться, поэтому достижения за траты она не продвигает.
+            if (spent.Reason != BetCodes.StakeReason)
+            {
+                Add(state, ProgressMetrics.Spent, spent.Amount);
+            }
+
             state.Day!.Spent = Sum(state.Day.Spent, spent.Amount);
         });
     }
+
+    public void OnRefunded(CoinsRefunded refunded) =>
+        Change(state => state.Day!.Spent = Math.Max(0, state.Day.Spent - refunded.Amount));
 
     public void OnMedia(MediaTimeCounted counted)
     {

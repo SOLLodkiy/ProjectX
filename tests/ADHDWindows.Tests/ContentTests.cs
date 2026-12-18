@@ -1,7 +1,11 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using ADHDWindows.Core.Bets;
+using ADHDWindows.Core.Cards;
 using ADHDWindows.Core.Data;
 using ADHDWindows.Core.Upgrades;
+using ADHDWindows.Modules.Bets;
+using ADHDWindows.Modules.Cards;
 using ADHDWindows.Modules.Clicks;
 using ADHDWindows.Modules.Events;
 using ADHDWindows.Modules.Events.Basic;
@@ -29,7 +33,7 @@ public sealed partial class ContentTests
         ClicksModule.IncomeSource, ClicksModule.RightSource, ClicksModule.MiddleSource, ClicksModule.WheelSource,
         PassiveIncome.TypingSource, PassiveIncome.PassiveSource, PassiveIncome.InterestSource,
         "video", "music", "game", QuestBoard.RewardSource, HardshipScheduler.BonusSource,
-        EventSources.Event, EventSources.Chest,
+        EventSources.Event, EventSources.Chest, BetCodes.Source, CardCodes.Source,
     ];
 
     /// <summary>Эффекты улучшений и обязательные числовые параметры каждого.</summary>
@@ -235,10 +239,38 @@ public sealed partial class ContentTests
     {
         var keys = Sources.Select(source => $"stats.source.{source}")
             .Concat(EventRules.Load(_data, _log).Events.Keys.SelectMany(id => new[] { $"events.{id}.title", $"stats.counter.events.{id}" }))
-            .Concat(new[] { "events.completed", "chests.opened", "chests.common", "chests.rare", "chests.legendary", "clicks.critical", "locks.lucky", "hardships.shielded", "hardships.skipped", PrestigeTracker.CompletedCounter }
-                .Select(counter => $"stats.counter.{counter}"));
+            .Concat(new[] { "events.completed", "chests.opened", "chests.common", "chests.rare", "chests.legendary", "clicks.critical", "locks.lucky", "hardships.shielded", "hardships.skipped", PrestigeTracker.CompletedCounter, BetCodes.WonCounter, BetCodes.LostCounter }
+                .Select(counter => $"stats.counter.{counter}"))
+            .Concat(BetCatalog.Load(_data, _log).Bets.SelectMany(bet => new[] { $"bets.{bet.Id}.title", $"bets.{bet.Id}.text" }))
+            .Concat(CardSet.Load(_data, _log).SelectMany(set => set.Cards.Select(CardTitle).Append($"cards.set.{set.Id}")))
+            .Concat(Enum.GetNames<BetDenial>().Select(reason => $"bets.denied.{reason}"))
+            .Concat(Enum.GetNames<BetTier>().Select(tier => $"bets.tier.{tier}"));
         Assert.All(keys, key => Assert.NotEqual(key, _texts.Get(key)));
     }
+
+    /// <summary>Пари выполнимы по форме, а у каждой карточки есть нарисованная картинка.</summary>
+    [Fact]
+    public void Bets_and_cards_are_complete()
+    {
+        var bets = BetCatalog.Load(_data, _log);
+        var sets = CardSet.Load(_data, _log);
+        AssertClean();
+        Assert.Equal(new BetLimits(10, 10, 1000), bets.Limits);
+        Assert.Equal(Enum.GetValues<BetKind>().Length, bets.Bets.Select(bet => bet.Kind).Distinct().Count());
+        Assert.All(bets.Bets, bet => Assert.Equal(bet.Kind == BetKind.Site, _texts.Get($"bets.{bet.Id}.title").Contains("{site}", StringComparison.Ordinal)));
+        Assert.All(bets.Bets, bet => Assert.Equal(bet.Kind == BetKind.Earn, _texts.Get($"bets.{bet.Id}.title").Contains("{goal}", StringComparison.Ordinal)));
+
+        var atlas = File.ReadAllText(Path.Combine(Root, "assets", "sprites", "atlas.json"));
+        var cards = sets.SelectMany(set => set.Cards).ToList();
+        Assert.Equal(EventRules.Load(_data, _log).Events.Keys.Order(), cards.Where(card => card.StartsWith(CardCodes.EventPrefix, StringComparison.Ordinal)).Select(card => card[CardCodes.EventPrefix.Length..]).Order());
+        Assert.All(cards, card => Assert.Contains($"\"card_{card[(card.IndexOf(':') + 1)..]}\"", atlas, StringComparison.Ordinal));
+        Assert.Equal(3, sets.Count(set => set.Cosmetic is not null));
+    }
+
+    private static string CardTitle(string card) =>
+        card.StartsWith(CardCodes.EventPrefix, StringComparison.Ordinal)
+            ? $"events.{card[CardCodes.EventPrefix.Length..]}.title"
+            : $"hardships.{card[CardCodes.HardshipPrefix.Length..]}.title";
 
     /// <summary>Опечатки, которые легко не заметить: двойные пробелы, пробел перед знаком, латиница внутри русского слова.</summary>
     [Fact]

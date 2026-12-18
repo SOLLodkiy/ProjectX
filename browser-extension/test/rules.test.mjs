@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import fs from "node:fs";
-import { blockedTarget, buildDnrRules, hostOf, isAllowed, isPageAllowed, pageOf, passFilters, PassPriority } from "../src/rules.js";
+import { blockedTarget, buildDnrRules, hostOf, isAllowed, isPageAllowed, pageOf, passFilters, PassPriority, sitesOf } from "../src/rules.js";
 
 const BlockedPage = "chrome-extension://id/blocked.html";
 
@@ -14,6 +14,15 @@ test("имя сайта из адреса совпадает с программ
   assert.equal(hostOf("chrome://extensions"), null);
   assert.equal(hostOf("file:///C:/a.html"), null);
   assert.equal(hostOf("не адрес"), null);
+});
+
+test("сайт из списка наблюдения узнаётся вместе с поддоменами", () => {
+  const sites = ["youtube.com", "vk.com"];
+  assert.deepEqual(sitesOf(sites, "https://www.youtube.com/watch?v=1"), ["youtube.com"]);
+  assert.deepEqual(sitesOf(sites, "https://m.vk.com/feed"), ["vk.com"]);
+  assert.deepEqual(sitesOf(sites, "https://notyoutube.com/"), []);
+  assert.deepEqual(sitesOf(sites, "chrome://newtab"), []);
+  assert.deepEqual(sitesOf(sites, undefined), []);
 });
 
 test("побеждает самое длинное правило, а без правил сайт закрыт", () => {

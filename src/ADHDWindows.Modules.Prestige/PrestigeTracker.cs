@@ -34,6 +34,7 @@ public sealed class PrestigeTracker : IDisposable
     private readonly Lock _lock = new();
     private PrestigeState _state;
     private bool _fresh;
+    private bool _blocked;
     private long _startBalance;
     private decimal _extraPercent;
     private decimal _appliedPercent;
@@ -113,7 +114,23 @@ public sealed class PrestigeTracker : IDisposable
         Publish();
     }
 
-    /// <summary>Проводит престиж. False — порог ещё не достигнут, ничего не изменилось.</summary>
+    /// <summary>Пока идёт пари, престиж закрыт.</summary>
+    public void SetBlocked(bool blocked)
+    {
+        lock (_lock)
+        {
+            if (_blocked == blocked)
+            {
+                return;
+            }
+
+            _blocked = blocked;
+        }
+
+        Publish();
+    }
+
+    /// <summary>Проводит престиж. False — порог ещё не достигнут или идёт пари, ничего не изменилось.</summary>
     public bool Prestige()
     {
         long stars = 0;
@@ -133,10 +150,10 @@ public sealed class PrestigeTracker : IDisposable
             lock (_lock)
             {
                 // Звёзды считаются здесь: второй такой же запрос увидит новый круг и ничего не получит.
-                stars = _rules.StarsFor(_state.Count, _state.CycleEarned);
+                stars = _blocked ? 0 : _rules.StarsFor(_state.Count, _state.CycleEarned);
                 if (stars == 0)
                 {
-                    throw new InvalidOperationException("Порог престижа не достигнут");
+                    throw new InvalidOperationException("Порог престижа не достигнут или идёт пари");
                 }
 
                 _fresh = false;
@@ -176,7 +193,8 @@ public sealed class PrestigeTracker : IDisposable
         _rules.ThresholdAt(_state.Count),
         _state.Stars,
         Percent(),
-        _rules.StarsFor(_state.Count, _state.CycleEarned));
+        _rules.StarsFor(_state.Count, _state.CycleEarned),
+        _blocked);
 
     private decimal Percent() => _state.Stars * (_rules.BonusPercent + _extraPercent);
 

@@ -27,6 +27,12 @@ export function hostOf(url) {
   return parsed ? siteName(parsed) || null : null;
 }
 
+/** Сайты из списка, которым принадлежит адрес: поддомены считаются вместе с сайтом. */
+export function sitesOf(sites, url) {
+  const host = hostOf(url);
+  return host ? sites.filter((site) => host === site || host.endsWith("." + site)) : [];
+}
+
 /** Раскодирует %XX, а неверные последовательности UTF-8 оставляет как есть, как Uri.UnescapeDataString. */
 function unescape(path) {
   try {

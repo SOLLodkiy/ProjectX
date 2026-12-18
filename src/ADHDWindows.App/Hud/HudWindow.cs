@@ -53,12 +53,15 @@ public sealed class HudWindow : Window, IDisposable
     private Func<bool>? _logsAvailable;
     private Func<bool>? _questsAvailable;
     private Func<bool>? _progressAvailable;
+    private Func<bool>? _betsAvailable;
+    private Func<bool>? _cardsAvailable;
     private string? _configuration;
     private ScreenPoint _position;
     private ScreenPoint? _grab;
     private string? _hardship;
     private string? _quest;
     private string? _booster;
+    private string? _bet;
     private long _pendingCoins;
     private int _refreshQueued;
     private int _pollCount;
@@ -118,6 +121,7 @@ public sealed class HudWindow : Window, IDisposable
         _settings.Changed += ApplySettings;
         _subscriptions.Add(events.Subscribe<CoinsEarned>(OnEarned));
         _subscriptions.Add(events.Subscribe<CoinsSpent>(_ => QueueRefresh()));
+        _subscriptions.Add(events.Subscribe<CoinsRefunded>(_ => QueueRefresh()));
         _subscriptions.Add(events.Subscribe<HudStatusChanged>(OnStatusChanged));
         _subscriptions.Add(events.Subscribe<ProgressReset>(_ => QueueRefresh()));
         _subscriptions.Add(events.Subscribe<CycleReset>(_ => QueueRefresh()));
@@ -177,6 +181,28 @@ public sealed class HudWindow : Window, IDisposable
     {
         _progressAvailable = available;
         _panel.Progress.Click += (_, _) =>
+        {
+            CloseMiniPanel();
+            open();
+        };
+    }
+
+    /// <summary>Подключает кнопку «Пари» мини-панели. Без модуля пари кнопка выключена.</summary>
+    public void ConnectBets(Action open, Func<bool> available)
+    {
+        _betsAvailable = available;
+        _panel.Bets.Click += (_, _) =>
+        {
+            CloseMiniPanel();
+            open();
+        };
+    }
+
+    /// <summary>Подключает кнопку «Карточки» мини-панели. Без модуля карточек кнопка выключена.</summary>
+    public void ConnectCards(Action open, Func<bool> available)
+    {
+        _cardsAvailable = available;
+        _panel.Cards.Click += (_, _) =>
         {
             CloseMiniPanel();
             open();
@@ -403,7 +429,9 @@ public sealed class HudWindow : Window, IDisposable
         _panel.Logs.IsEnabled = _logsAvailable?.Invoke() == true;
         _panel.Quests.IsEnabled = _questsAvailable?.Invoke() == true;
         _panel.Progress.IsEnabled = _progressAvailable?.Invoke() == true;
-        _panel.Show(_economy.Balance, _economy.IncomePerMinute, _hardship, _quest, _booster);
+        _panel.Bets.IsEnabled = _betsAvailable?.Invoke() == true;
+        _panel.Cards.IsEnabled = _cardsAvailable?.Invoke() == true;
+        _panel.Show(_economy.Balance, _economy.IncomePerMinute, _hardship, _quest, _booster, _bet);
     }
 
     private void OnGrab(object sender, MouseButtonEventArgs e)
@@ -460,6 +488,9 @@ public sealed class HudWindow : Window, IDisposable
                 break;
             case HudSlot.Quest:
                 _quest = status.Text;
+                break;
+            case HudSlot.Bet:
+                _bet = status.Text;
                 break;
             default:
                 _booster = status.Text;

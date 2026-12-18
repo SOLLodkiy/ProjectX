@@ -19,6 +19,8 @@ public sealed class HudPanel : PixelFrame
     private readonly PixelText _hardship;
     private readonly PixelText _quest;
     private readonly PixelText _booster;
+    private readonly PixelText _bet;
+    private readonly UIElement _betRow;
 
     public HudPanel(TextCatalog texts)
     {
@@ -33,6 +35,9 @@ public sealed class HudPanel : PixelFrame
         _hardship = AddTextRow(rows, "warning", "hud.hardship");
         _quest = AddTextRow(rows, "quest", "hud.quest");
         _booster = AddTextRow(rows, "star", "hud.booster");
+        _bet = AddTextRow(rows, "dice", "hud.bet");
+        _betRow = rows.Children[^1];
+        _betRow.Visibility = Visibility.Collapsed;
 
         var buttons = new UniformGrid { Columns = 2, Margin = new Thickness(0, 3, 0, 0) };
         Shop = new PixelButton { Content = texts.Get("hud.shop"), IsEnabled = false };
@@ -46,6 +51,12 @@ public sealed class HudPanel : PixelFrame
         more.Children.Add(Quests);
         more.Children.Add(Progress);
         rows.Children.Add(more);
+        var extra = new UniformGrid { Columns = 2, Margin = new Thickness(0, 3, 0, 0) };
+        Bets = new PixelButton { Content = texts.Get("hud.bets"), IsEnabled = false };
+        Cards = new PixelButton { Content = texts.Get("hud.cards"), IsEnabled = false, Margin = new Thickness(3, 0, 0, 0) };
+        extra.Children.Add(Bets);
+        extra.Children.Add(Cards);
+        rows.Children.Add(extra);
         Child = rows;
     }
 
@@ -61,8 +72,16 @@ public sealed class HudPanel : PixelFrame
     /// <summary>Открывает окно прогресса, подключается через <see cref="HudWindow.ConnectProgress"/>.</summary>
     public PixelButton Progress { get; }
 
-    public void Show(long balance, long perMinute, string? hardship, string? quest, string? booster = null)
+    /// <summary>Открывает окно пари, подключается через <see cref="HudWindow.ConnectBets"/>.</summary>
+    public PixelButton Bets { get; }
+
+    /// <summary>Открывает карточки, подключается через <see cref="HudWindow.ConnectCards"/>.</summary>
+    public PixelButton Cards { get; }
+
+    public void Show(long balance, long perMinute, string? hardship, string? quest, string? booster = null, string? bet = null)
     {
+        _betRow.Visibility = bet is null ? Visibility.Collapsed : Visibility.Visible;
+        _bet.Text = bet ?? string.Empty;
         _booster.Text = booster ?? _texts.Get("hud.none");
         _balance.Text = balance.ToString(CultureInfo.InvariantCulture);
         _rate.Text = CoinFormat.Gain(perMinute);

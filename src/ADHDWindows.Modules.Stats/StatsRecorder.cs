@@ -99,6 +99,14 @@ public sealed class StatsRecorder
         day.Spent = Add(day.Spent, spent.Amount);
     });
 
+    /// <summary>Возвращённое не потрачено. Вернуться могло и вчерашнее, поэтому итог дня не уходит ниже нуля.</summary>
+    public void OnRefunded(CoinsRefunded refunded) => Change(state =>
+    {
+        state.TotalSpent = Math.Max(0, state.TotalSpent - refunded.Amount);
+        var day = Today(state).Day;
+        day.Spent = Math.Max(0, day.Spent - refunded.Amount);
+    });
+
     public void OnClick(ClickCounted click) => Change(state =>
     {
         var button = ButtonCode(click.Button);

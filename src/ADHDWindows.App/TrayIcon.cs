@@ -61,6 +61,16 @@ internal sealed class TrayIcon : IDisposable
         }
 
         menu.Items.Add(texts.Get("tray.quests"), null, (_, _) => actions.OnQuests());
+        if (actions.OnBets is { } onBets)
+        {
+            menu.Items.Add(texts.Get("tray.bets"), null, (_, _) => onBets());
+        }
+
+        if (actions.OnCards is { } onCards)
+        {
+            menu.Items.Add(texts.Get("tray.cards"), null, (_, _) => onCards());
+        }
+
         menu.Items.Add(texts.Get("tray.progress"), null, (_, _) => actions.OnProgress());
         menu.Items.Add(texts.Get("tray.stats"), null, (_, _) => actions.OnStats());
         menu.Items.Add(texts.Get("tray.locks"), null, (_, _) => actions.OnLocks());
@@ -146,4 +156,6 @@ internal sealed record TrayActions(
     string EmergencyHotkey,
     Action<ToolStripMenuItem>? FillHardships = null,
     Action<ToolStripMenuItem>? FillEvents = null,
-    Action? OnCosmetics = null);
+    Action? OnCosmetics = null,
+    Action? OnBets = null,
+    Action? OnCards = null);

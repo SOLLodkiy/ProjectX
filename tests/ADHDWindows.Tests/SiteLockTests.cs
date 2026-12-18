@@ -222,6 +222,31 @@ public sealed class SiteLockTests : IDisposable
         Assert.Empty(_sites.Sessions);
     }
 
+    [Fact]
+    public void Extension_reports_only_the_watched_sites()
+    {
+        var seen = new List<SiteWatchChanged>();
+        _bus.Subscribe<SiteWatchChanged>(seen.Add);
+        Send(new JsonObject { ["type"] = "hello", ["sites"] = true });
+        Assert.True(seen[^1].Available);
+
+        _sites.SetWatchedSites(["youtube.com"]);
+        Assert.Equal("youtube.com", _peer.Sent[^1]["sites"]![0]!.GetValue<string>());
+        Send(new JsonObject { ["type"] = "sites", ["onScreen"] = new JsonArray("youtube.com", "vk.com") });
+        Assert.Equal(["youtube.com"], seen[^1].OnScreen);
+
+        _sites.SetWatchedSites([]);
+        Assert.Empty(seen[^1].OnScreen);
+
+        // Старая версия расширения о сайтах не сообщает: проверить пари было бы нечем.
+        _sites.OnMessage(new FakePeer(2), new JsonObject { ["type"] = "hello" });
+        Assert.False(seen[^1].Available);
+        _sites.OnMessage(new FakePeer(2), null);
+        Assert.True(seen[^1].Available);
+        Send(null!);
+        Assert.False(seen[^1].Available);
+    }
+
     private void Send(JsonObject message) => _sites.OnMessage(_peer, message);
 
     internal sealed class FakePeer(int id) : IBrowserPeer

@@ -153,6 +153,8 @@ public sealed class LocksModule : IModule
         context.Events.Subscribe<UnlockRequested>(request => Enqueue(() => _engine.Unlock(request.Key)));
         context.Events.Subscribe<ExtensionPageRequested>(request => Enqueue(() => _browsers?.OpenExtensionsPage(request.BrowserId)));
         context.Events.Subscribe<QuestPagesChanged>(changed => Enqueue(() => _sites.SetQuestPages(changed.Pages)));
+        context.Events.Subscribe<SiteWatchRequested>(request => Enqueue(() => _sites.SetWatchedSites(request.Domains)));
+        context.Events.Subscribe<SiteWatchStatusRequested>(_ => Enqueue(_sites.PublishWatch));
         _watcher = new WindowWatcher(OnWindow, context.Log);
         _watcher.Start();
         _worker = new Thread(Work) { IsBackground = true, Name = "Locks" };

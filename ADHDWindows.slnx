@@ -3,6 +3,8 @@
     <Project Path="src/ADHDWindows.App/ADHDWindows.App.csproj" />
     <Project Path="src/ADHDWindows.BrowserHost/ADHDWindows.BrowserHost.csproj" />
     <Project Path="src/ADHDWindows.Core/ADHDWindows.Core.csproj" />
+    <Project Path="src/ADHDWindows.Modules.Bets/ADHDWindows.Modules.Bets.csproj" />
+    <Project Path="src/ADHDWindows.Modules.Cards/ADHDWindows.Modules.Cards.csproj" />
     <Project Path="src/ADHDWindows.Modules.Clicks/ADHDWindows.Modules.Clicks.csproj" />
     <Project Path="src/ADHDWindows.Modules.Cosmetics/ADHDWindows.Modules.Cosmetics.csproj" />
     <Project Path="src/ADHDWindows.Modules.Events/ADHDWindows.Modules.Events.csproj" />

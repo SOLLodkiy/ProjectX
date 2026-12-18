@@ -40,6 +40,7 @@ internal sealed class ShopScreen : IDisposable
             events.Subscribe<UpgradePurchaseDenied>(denied => OnUi(() => _window?.Refuse(denied.Id))),
             events.Subscribe<CoinsEarned>(_ => OnUi(RefreshBalance)),
             events.Subscribe<CoinsSpent>(_ => OnUi(RefreshBalance)),
+            events.Subscribe<CoinsRefunded>(_ => OnUi(RefreshBalance)),
             events.Subscribe<PrestigeChanged>(change => OnUi(() => ShowPrestige(change.Status))),
             events.Subscribe<PrestigeCompleted>(done => OnUi(() => Congratulate(done))),
         ];
@@ -94,7 +95,7 @@ internal sealed class ShopScreen : IDisposable
     private void ShowPrestige(PrestigeStatus status)
     {
         // О пороге сообщается в момент, когда он взят, а не при каждом запуске программы.
-        if (_prestige is { IsAvailable: false } before && before.Count == status.Count && status.IsAvailable && _designReady())
+        if (_prestige is { IsReached: false } before && before.Count == status.Count && status.IsReached && _designReady())
         {
             ToastManager.Show(ToastKind.Reward, _texts.Get("prestige.open.title"), _texts.Get("prestige.open.text"), "star");
         }

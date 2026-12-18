@@ -313,6 +313,76 @@ public class PixelRenderTests
     });
 
     [Fact]
+    public void Bets_and_cards_stay_on_the_pixel_grid() => WpfThread.Run(() =>
+    {
+        var data = new GameData(Path.Combine(RepositoryRoot.Find(), "data"), new RecordingLog());
+        data.Load();
+        var texts = new TextCatalog(data, "ru", new RecordingLog());
+        texts.Use("ru");
+        var bets = new ADHDWindows.App.Bets.BetsWindow(texts, (_, _, _) => { }, () => { });
+        ADHDWindows.Core.Bets.BetSubject[] sites = [new("site:youtube.com", "YouTube"), new("site:vk.com", "ВКонтакте")];
+        var offers = ADHDWindows.Modules.Bets.BetCatalog.Load(data, new RecordingLog()).Bets
+            .Select(bet => new ADHDWindows.Core.Bets.BetOffer(
+                bet.Id,
+                texts.Get($"bets.{bet.Id}.title").Replace("{goal}", "1250"),
+                texts.Get($"bets.{bet.Id}.text"),
+                bet.Icon,
+                bet.Tier,
+                bet.Multiplier,
+                bet.Kind == ADHDWindows.Modules.Bets.BetKind.Site ? sites : []))
+            .ToList();
+        bets.Update(new ADHDWindows.Core.Bets.BetsChanged(new(), offers, null), 5000);
+        bets.SetStake(120);
+        bets.Rows[0].Next(1);
+        Assert.Equal("30 минут не открою ВКонтакте", bets.Rows[0].TitleText);
+        Assert.Equal("Выигрыш +36", bets.Rows[0].PrizeText);
+        bets.SetStake(long.MaxValue);
+        Assert.Equal(500, bets.Stake);
+        Snapshot(bets, "bets-choice");
+
+        bets.ShowBalance(90);
+        Assert.All(bets.Rows, row => Assert.False(row.Place.IsEnabled));
+        bets.Update(new ADHDWindows.Core.Bets.BetsChanged(new(), offers, new("clicks500", "500 кликов за 5 минут", "cursor", 120, 84, 310, 500, 140, 300, default)), 5000);
+        Assert.True(bets.ShowsActive);
+        Snapshot(bets, "bets-active");
+
+        var log = new RecordingLog();
+        var bus = new EventBus(log);
+        var album = new ADHDWindows.Modules.Cards.CardAlbum(
+            ADHDWindows.Modules.Cards.CardSet.Load(data, log), new CoinEconomy(new MemoryStore(), bus, TimeProvider.System), bus, new MemoryStore(), texts, TimeProvider.System, log);
+        CardTests.Offer(album, ADHDWindows.Modules.Cards.CardSet.Load(data, log).SelectMany(set => set.Cards), disabled: "fog");
+        album.Ready();
+        foreach (var id in album.Sets.SelectMany(set => set.Cards).Where((_, index) => index % 5 != 0).Select(card => card.Id))
+        {
+            CardTests.Finish(album, id);
+        }
+
+        var cards = new ADHDWindows.App.Cards.CardsWindow(texts);
+        cards.Update(album.Sets);
+        Assert.Equal(55, cards.TileCount);
+        cards.Select("hardship:fog");
+        Assert.Equal("Туман", cards.Details[0]);
+        cards.Select("hardship:giantCursor");
+        Assert.Equal("???", cards.Details[0]);
+        cards.Select("hardship:ice");
+        Assert.Equal("Лёд", cards.Details[0]);
+
+        // Снимок без прокрутки: видны все картинки.
+        ((ScrollViewer)((StackPanel)cards.Content).Children[1]).Height = double.NaN;
+        Snapshot(cards, "cards");
+
+        static void Snapshot(Window window, string name)
+        {
+            var content = (UIElement)window.Content;
+            window.Content = null;
+            var frame = new PixelFrame { Sprite = "window", Padding = new Thickness(5), Child = content };
+            AssertCrisp(frame, 1.5, 3, name);
+            frame.Child = null;
+            window.Content = content;
+        }
+    });
+
+    [Fact]
     public void Prestige_confirmation_waits_and_stays_on_the_pixel_grid() => WpfThread.Run(() =>
     {
         var data = new GameData(Path.Combine(RepositoryRoot.Find(), "data"), new RecordingLog());

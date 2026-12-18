@@ -592,6 +592,10 @@ public sealed class TimeRewardsTests
             return (long)baseAmount;
         }
 
+        public long EarnExact(string source, long amount) => Earn(source, amount);
+
+        public void Refund(long amount, string reason) => throw new NotSupportedException();
+
         public bool TrySpend(long amount, string reason) => false;
 
         public IDisposable AddModifier(IncomeModifier modifier) => throw new NotSupportedException();

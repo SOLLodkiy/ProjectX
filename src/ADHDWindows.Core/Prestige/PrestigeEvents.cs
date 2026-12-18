@@ -5,10 +5,14 @@ namespace ADHDWindows.Core.Prestige;
 /// <paramref name="Threshold"/> — сколько нужно для следующего. <paramref name="Stars"/> — все полученные звёзды,
 /// включая потраченные: вечный бонус <paramref name="BonusPercent"/> считается от них и от трат не уменьшается.
 /// <paramref name="NextStars"/> — сколько звёзд даст престиж сейчас, 0 — порог не достигнут.
+/// <paramref name="Blocked"/> — идёт пари: престиж ждёт его конца, потому что ставка уже списана.
 /// </summary>
-public sealed record PrestigeStatus(int Count, long CycleEarned, long Threshold, long Stars, decimal BonusPercent, long NextStars)
+public sealed record PrestigeStatus(int Count, long CycleEarned, long Threshold, long Stars, decimal BonusPercent, long NextStars, bool Blocked = false)
 {
-    public bool IsAvailable => NextStars > 0;
+    /// <summary>Порог взят.</summary>
+    public bool IsReached => NextStars > 0;
+
+    public bool IsAvailable => IsReached && !Blocked;
 
     /// <summary>Доля порога от 0 до 1.</summary>
     public double Share => Threshold <= 0 ? 1 : Math.Clamp((double)CycleEarned / Threshold, 0, 1);

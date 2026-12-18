@@ -2,6 +2,8 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Threading;
+using ADHDWindows.App.Bets;
+using ADHDWindows.App.Cards;
 using ADHDWindows.App.Cosmetics;
 using ADHDWindows.App.Design;
 using ADHDWindows.App.Events;
@@ -13,6 +15,7 @@ using ADHDWindows.App.Quests;
 using ADHDWindows.App.Shop;
 using ADHDWindows.App.Stats;
 using ADHDWindows.App.Time;
+using ADHDWindows.Core.Events;
 using ADHDWindows.Core.Hardships;
 using ADHDWindows.Core.Hosting;
 using ADHDWindows.Core.Input;
@@ -60,6 +63,8 @@ public partial class App : Application
     private HardshipScreen? _hardshipScreen;
     private EventScreen? _eventScreen;
     private CosmeticsScreen? _cosmeticsScreen;
+    private BetsScreen? _betsScreen;
+    private CardsScreen? _cardsScreen;
     private GlobalHotkey? _statsHotkey;
     private GlobalHotkey? _skipHotkey;
     private ShowcaseWindow? _showcase;
@@ -97,6 +102,8 @@ public partial class App : Application
         _hardshipScreen = new HardshipScreen(_host.Events, _host.Texts, () => _designReady, Dispatcher, options.DeveloperMode);
         _eventScreen = new EventScreen(_host.Events, _host.Economy, _host.Texts, () => _designReady, Dispatcher, options.DeveloperMode);
         _cosmeticsScreen = new CosmeticsScreen(_host.Events, _host.Economy, _host.Texts, () => _designReady, Dispatcher);
+        _betsScreen = new BetsScreen(_host.Events, _host.Economy, _host.Texts, () => _designReady, Dispatcher);
+        _cardsScreen = new CardsScreen(_host.Events, _host.Texts, () => _designReady, Dispatcher);
         _host.Start(() => StartWatchdog(paths, log));
         _statsScreen.Request();
         _questScreen.Request();
@@ -104,6 +111,8 @@ public partial class App : Application
         _hardshipScreen.Request();
         _eventScreen.Request();
         _cosmeticsScreen.Request();
+        _betsScreen.Request();
+        _cardsScreen.Request();
         _mouseHook = new MouseHook(_host.Events.Publish, log, _host.Events.Publish);
         var mouseHook = _mouseHook;
         _host.Events.Subscribe<MouseButtonsSwapped>(swap => mouseHook.Unswap = swap.Swapped);
@@ -136,7 +145,9 @@ public partial class App : Application
                 _hotkey.ToString(),
                 _hardshipScreen.Fill,
                 _eventScreen.Fill,
-                () => _cosmeticsScreen.Open()));
+                () => _cosmeticsScreen.Open(),
+                () => _betsScreen.Open(),
+                () => _cardsScreen.Open()));
 
         if (hudSettings is not null)
         {
@@ -145,6 +156,8 @@ public partial class App : Application
             _hud.ConnectLogs(_statsScreen.Open, () => _statsScreen.Available);
             _hud.ConnectQuests(_questScreen.Open, () => _questScreen.Available);
             _hud.ConnectProgress(_progressScreen.Open, () => _progressScreen.Available);
+            _hud.ConnectBets(_betsScreen.Open, () => _betsScreen.Available);
+            _hud.ConnectCards(_cardsScreen.Open, () => _cardsScreen.Available);
             _hud.Start();
         }
 
@@ -253,6 +266,7 @@ public partial class App : Application
     private void OnEmergencyStop()
     {
         _log?.Warn("Аварийная остановка");
+        _host?.Events.Publish(new EmergencyStopping());
         _host?.Save();
         Dispatcher.BeginInvoke(() => Shutdown());
     }
@@ -306,6 +320,8 @@ public partial class App : Application
         _hardshipScreen?.Dispose();
         _eventScreen?.Dispose();
         _cosmeticsScreen?.Dispose();
+        _betsScreen?.Dispose();
+        _cardsScreen?.Dispose();
         _hud?.Dispose();
         _tray?.Dispose();
         _watchdog?.Dispose();

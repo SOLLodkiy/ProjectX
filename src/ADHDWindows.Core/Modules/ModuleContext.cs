@@ -51,6 +51,10 @@ internal sealed class ModuleContext(
 
         public long Earn(string source, decimal baseAmount) => inner.Earn(source, baseAmount);
 
+        public long EarnExact(string source, long amount) => inner.EarnExact(source, amount);
+
+        public void Refund(long amount, string reason) => inner.Refund(amount, reason);
+
         public bool TrySpend(long amount, string reason) => inner.TrySpend(amount, reason);
 
         public IDisposable AddModifier(IncomeModifier modifier)

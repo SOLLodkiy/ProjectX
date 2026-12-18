@@ -160,7 +160,10 @@ public static class CosmeticCatalog
             hot.Item1,
             hot.Item2,
             colors,
-            recolor);
+            recolor)
+        {
+            Cards = element.TryGetProperty("cards", out var cards) && cards.ValueKind == JsonValueKind.True,
+        };
 
         var problem = Check(item, keys, names);
         if (problem is not null)

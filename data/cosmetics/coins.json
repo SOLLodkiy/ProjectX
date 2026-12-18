@@ -7,6 +7,7 @@
     { "code": "coin.ruby", "rarity": "rare", "price": 400, "recolor": { "Y": "R", "O": "r", "T": "N" } },
     { "code": "coin.emerald", "rarity": "rare", "price": 400, "recolor": { "Y": "G", "O": "g" } },
     { "code": "coin.amethyst", "rarity": "epic", "price": 700, "recolor": { "Y": "V", "O": "v", "T": "N" } },
-    { "code": "coin.sapphire", "rarity": "epic", "price": 0, "chest": true, "recolor": { "Y": "C", "O": "c" } }
+    { "code": "coin.sapphire", "rarity": "epic", "price": 0, "chest": true, "recolor": { "Y": "C", "O": "c" } },
+    { "code": "coin.clover", "rarity": "epic", "price": 0, "chest": false, "cards": true, "recolor": { "Y": "G", "O": "Y", "T": "W" } }
   ]
 }

@@ -1,3 +1,4 @@
+using ADHDWindows.Core.Bets;
 using ADHDWindows.Core.Economy;
 using ADHDWindows.Core.Events;
 using ADHDWindows.Core.Modules;
@@ -32,6 +33,8 @@ public sealed class PrestigeModule : IModule
         // Заработок до появления престижа знает только статистика. Она отвечает сразу, когда все модули запущены.
         context.Events.Subscribe<StatsChanged>(change => tracker.Seed(change.Snapshot.TotalEarned));
         context.Events.Subscribe<AppStarted>(_ => context.Events.Publish(new StatsRequested()));
+        context.Events.Subscribe<BetsChanged>(change => tracker.SetBlocked(change.Active is not null));
+        context.Events.Publish(new BetsRequested());
         context.Events.Publish(new UpgradesRequested());
         tracker.Publish();
     }

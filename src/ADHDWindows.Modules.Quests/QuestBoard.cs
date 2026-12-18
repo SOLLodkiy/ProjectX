@@ -1,5 +1,6 @@
 using System.Globalization;
 using ADHDWindows.Core.Data;
+using ADHDWindows.Core.Bets;
 using ADHDWindows.Core.Economy;
 using ADHDWindows.Core.Events;
 using ADHDWindows.Core.Hud;
@@ -359,7 +360,8 @@ public sealed class QuestBoard : IDisposable
 
     public void OnSpent(CoinsSpent spent)
     {
-        if (spent.Amount > 0)
+        // Ставка пари может вернуться: задание на траты она не выполняет.
+        if (spent.Amount > 0 && spent.Reason != BetCodes.StakeReason)
         {
             Advance((_, template) => template.Type == QuestTypes.Spend, spent.Amount);
         }

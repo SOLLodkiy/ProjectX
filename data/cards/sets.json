@@ -1,0 +1,29 @@
+{
+  // Наборы карточек (идея 021). Сами карточки строятся по списку усложнений и событий, здесь они только разложены по темам.
+  // Карточка без набора попадает в «Разное». Название набора — в тексте cards.set.{id}.
+  // reward — монетки за собранный набор, cosmetic — особая косметика, которой нет в магазине.
+  "sets": [
+    { "id": "look", "icon": "cursor", "reward": 500, "cards": [
+      "hardship:giantCursor", "hardship:tinyCursor", "hardship:upsideDown", "hardship:blink",
+      "hardship:invisible", "hardship:glass", "hardship:clones", "hardship:pollution" ] },
+    { "id": "motion", "icon": "magnet", "reward": 600, "cards": [
+      "hardship:gravity", "hardship:magnet", "hardship:inversion", "hardship:mirror", "hardship:lag",
+      "hardship:snail", "hardship:tremor", "hardship:drunk", "hardship:teleport" ] },
+    { "id": "weather", "icon": "moon", "reward": 400, "cosmetic": "theme.storm", "cards": [
+      "hardship:wind", "hardship:ice", "hardship:storm", "hardship:snow", "hardship:snowdrift",
+      "hardship:pixelRain", "hardship:fog" ] },
+    { "id": "vision", "icon": "film", "reward": 400, "cards": [
+      "hardship:twilight", "hardship:darkness", "hardship:noGlasses", "hardship:coinDust",
+      "hardship:fly", "hardship:ads" ] },
+    { "id": "adventure", "icon": "flame", "reward": 700, "cosmetic": "click.ember", "cards": [
+      "hardship:lava", "hardship:maze", "hardship:chain", "hardship:rockfall", "hardship:sniper",
+      "hardship:snake", "hardship:combo" ] },
+    { "id": "desk", "icon": "keyboard", "reward": 500, "cards": [
+      "hardship:oneWindow", "hardship:wanderingWindows", "hardship:virtualKeyboard", "hardship:caesar",
+      "hardship:randomSounds", "hardship:swapButtons", "hardship:tax" ] },
+    { "id": "hunt", "icon": "coin", "reward": 400, "cards": [
+      "event:goldenCoin", "event:coinRain", "event:goblin", "event:chest", "event:boss" ] },
+    { "id": "luck", "icon": "clover", "reward": 300, "cosmetic": "coin.clover", "cards": [
+      "event:luckyHour", "event:sale", "event:wheel", "event:riddle", "event:merchant", "event:seasonal" ] },
+  ],
+}

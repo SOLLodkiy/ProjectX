@@ -1,5 +1,6 @@
 {
   // Темы интерфейса: colors заменяют цвета палитры (названия из assets/palette.json) во всех окнах программы.
+  // Предметы с "cards": true не продаются: их дают за наборы карточек (data/cards/sets.json).
   // Темы сезонов (newYear, valentine, spring, halloween) не продаются: их дарит сезонное событие (data/events/seasons.json).
   "items": [
     { "code": "theme.retro", "rarity": "common", "price": 300, "colors": {
@@ -31,6 +32,9 @@
     } },
     { "code": "theme.halloween", "rarity": "epic", "price": 0, "chest": false, "colors": {
       "ink": "#120A05", "night": "#1F1008", "panel": "#2E180B", "panelHi": "#432410", "line": "#A0521A", "mist": "#E8A65A", "text": "#FFEBD0"
+    } },
+    { "code": "theme.storm", "rarity": "epic", "price": 0, "chest": false, "cards": true, "colors": {
+      "ink": "#0B0E14", "night": "#141A24", "panel": "#212A38", "panelHi": "#313D50", "line": "#6E7F99", "mist": "#B9C6D8", "text": "#FFF9D6"
     } }
   ]
 }

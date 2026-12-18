@@ -22,13 +22,19 @@ public sealed class BrowserSession(IBrowserPeer peer)
 
     public bool IncognitoAllowed { get; set; }
 
+    /// <summary>Расширение умеет сообщать, какие сайты из списка наблюдения на экране.</summary>
+    public bool ReportsSites { get; set; }
+
+    /// <summary>Сайты из списка наблюдения на экране этого браузера.</summary>
+    public IReadOnlyList<string> OnScreen { get; set; } = [];
+
     /// <summary>Заголовки активных вкладок всех окон, которые видит расширение.</summary>
     public IReadOnlyList<string> Titles { get; set; } = [];
 }
 
 /// <summary>
 /// Блокировка сайтов: отвечает расширениям браузеров. Все методы вызываются из рабочего потока модуля.
-/// Сообщения расширения: hello, windows, media, page, offer, unlock. Отчёты media и page уходят в шину для хронометража и заданий.
+/// Сообщения расширения: hello, windows, media, page, sites, offer, unlock. Отчёты media и page уходят в шину для хронометража и заданий.
 /// Ответ на запрос несёт тот же id. Страницы заданий дают пропуски (passes) и наблюдение (watch) в сообщении state.
 /// </summary>
 public sealed class SiteLocks(
@@ -48,6 +54,9 @@ public sealed class SiteLocks(
 
     private readonly Dictionary<int, BrowserSession> _sessions = [];
     private Dictionary<string, PageWatch> _pages = new(StringComparer.Ordinal);
+
+    private IReadOnlyList<string> _watchedSites = [];
+    private SiteWatchChanged _watchStatus = new(false, []);
 
     public IReadOnlyCollection<BrowserSession> Sessions => _sessions.Values;
 
@@ -80,6 +89,40 @@ public sealed class SiteLocks(
         Broadcast();
     }
 
+    /// <summary>О каких сайтах расширение сообщает, что они на экране.</summary>
+    public void SetWatchedSites(IReadOnlyList<string> domains)
+    {
+        var watched = domains.Where(Domain.IsValid).Distinct().Order(StringComparer.Ordinal).ToList();
+        if (watched.SequenceEqual(_watchedSites))
+        {
+            return;
+        }
+
+        _watchedSites = watched;
+        foreach (var session in _sessions.Values)
+        {
+            session.OnScreen = [.. session.OnScreen.Intersect(watched)];
+        }
+
+        UpdateWatch();
+        Broadcast();
+    }
+
+    public void PublishWatch() => events.Publish(_watchStatus);
+
+    private void UpdateWatch()
+    {
+        var ready = _sessions.Values.Where(session => session.Ready).ToList();
+        var status = new SiteWatchChanged(
+            ready.Count > 0 && ready.All(session => session.ReportsSites),
+            [.. ready.SelectMany(session => session.OnScreen).Distinct().Order(StringComparer.Ordinal)]);
+        if (status.Available != _watchStatus.Available || !status.OnScreen.SequenceEqual(_watchStatus.OnScreen))
+        {
+            _watchStatus = status;
+            PublishWatch();
+        }
+    }
+
     /// <param name="message">Null — браузер отключился.</param>
     public void OnMessage(IBrowserPeer peer, JsonObject? message)
     {
@@ -89,6 +132,7 @@ public sealed class SiteLocks(
             {
                 log.Info($"Расширение браузера отключилось: {peer.Id}");
                 events.Publish(new BrowserMediaReported(peer.Id, gone.Browser?.Id, [], Disconnected: true));
+                UpdateWatch();
             }
 
             return;
@@ -114,7 +158,17 @@ public sealed class SiteLocks(
                 session.IncognitoAllowed = message["incognito"] is JsonValue incognito && incognito.TryGetValue<bool>(out var allowed) && allowed;
                 log.Info($"Расширение подключилось: {Text(message["browser"]) ?? "?"} {Text(message["version"]) ?? "?"}, "
                     + $"процесс {session.Browser?.Id.ToString() ?? "?"}, инкогнито {(session.IncognitoAllowed ? "разрешено" : "запрещено")}");
+                session.ReportsSites = message["sites"] is JsonValue sites && sites.TryGetValue<bool>(out var reports) && reports;
+                session.OnScreen = [];
+                UpdateWatch();
                 peer.Send(State());
+                break;
+            case "sites":
+                // Расширению верим только в пределах списка.
+                session.OnScreen = message["onScreen"] is JsonArray onScreen
+                    ? [.. onScreen.Select(Text).OfType<string>().Intersect(_watchedSites)]
+                    : [];
+                UpdateWatch();
                 break;
             case "windows":
                 session.Titles = message["titles"] is JsonArray titles
@@ -156,6 +210,7 @@ public sealed class SiteLocks(
             ["select"] = pair.Value.Select,
             ["scroll"] = pair.Value.Scroll,
         })]),
+        ["sites"] = new JsonArray([.. _watchedSites.Select(domain => (JsonNode?)JsonValue.Create(domain))]),
     };
 
     /// <summary>

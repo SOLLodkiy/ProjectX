@@ -104,8 +104,8 @@ public sealed class CosmeticCatalogTests
             Assert.NotEqual($"cosmetics.{item.Code}.title", texts.Get($"cosmetics.{item.Code}.title"));
             Assert.NotEqual($"cosmetics.{item.Code}.text", texts.Get($"cosmetics.{item.Code}.text"));
 
-            // Каждый предмет можно получить: купить, открыть уровнем, найти в сундуке, получить с начала или от сезона.
-            Assert.True(item.ForSale || item.UnlockLevel > 0 || item.Chest || item.Starter || item.Slot == CosmeticSlot.Theme, item.Code);
+            // Каждый предмет можно получить: купить, открыть уровнем, найти в сундуке, получить с начала, за карточки или от сезона.
+            Assert.True(item.ForSale || item.UnlockLevel > 0 || item.Chest || item.Cards || item.Starter || item.Slot == CosmeticSlot.Theme, item.Code);
             if (item.Slot == CosmeticSlot.Pet)
             {
                 Assert.All(new[] { "idle", "happy", "eat", "sleep" }, animation => Assert.True(item.Animations.ContainsKey(animation), $"{item.Code}: {animation}"));

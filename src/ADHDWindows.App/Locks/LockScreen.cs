@@ -38,6 +38,7 @@ internal sealed class LockScreen : IDisposable
             events.Subscribe<ItemUnlocked>(unlocked => OnUi(() => Celebrate(unlocked.Offer))),
             events.Subscribe<CoinsEarned>(_ => OnUi(RefreshBalance)),
             events.Subscribe<CoinsSpent>(_ => OnUi(RefreshBalance)),
+            events.Subscribe<CoinsRefunded>(_ => OnUi(RefreshBalance)),
             events.Subscribe<CycleReset>(_ => OnUi(RefreshBalance)),
         ];
     }

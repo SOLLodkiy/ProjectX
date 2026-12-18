@@ -1,0 +1,35 @@
+{
+  // Пари с самим собой (идея 018). Любой файл в data/bets с массивом bets добавляет пари, код id не должен повторяться.
+  // Название и описание — в текстах bets.{id}.title и bets.{id}.text.
+  // tier — easy, medium или hard. multiplier — во сколько раз вернётся ставка, от 1.3 до 3.
+  // kind:
+  //   site      — не открывать купленный сайт minutes минут, в названии обязателен {site}; нужно расширение;
+  //   noVideo   — не смотреть видео minutes минут; нужно расширение;
+  //   noGames   — не играть minutes минут;
+  //   noSpend   — не тратить монетки minutes минут;
+  //   clicks    — goal кликов за minutes минут;
+  //   earn      — заработать за minutes минут средний доход игрока × boost, но не меньше goal; в названии {goal};
+  //   quests    — выполнить goal заданий за minutes минут;
+  //   events    — не упустить goal следующих событий, без отсчёта;
+  //   hardships — пережить goal усложнений подряд, без отсчёта.
+
+  // Ставка: от min монеток до percent процентов баланса, но не больше max.
+  "limits": { "min": 10, "percent": 10, "max": 1000 },
+
+  "bets": [
+    { "id": "site30", "kind": "site", "tier": "easy", "multiplier": 1.3, "icon": "lock", "minutes": 30 },
+    { "id": "site60", "kind": "site", "tier": "medium", "multiplier": 1.6, "icon": "lock", "minutes": 60 },
+    { "id": "site120", "kind": "site", "tier": "hard", "multiplier": 2.2, "icon": "lock", "minutes": 120 },
+    { "id": "noVideo60", "kind": "noVideo", "tier": "medium", "multiplier": 1.6, "icon": "film", "minutes": 60 },
+    { "id": "noGames60", "kind": "noGames", "tier": "easy", "multiplier": 1.4, "icon": "gamepad", "minutes": 60 },
+    { "id": "noSpend60", "kind": "noSpend", "tier": "easy", "multiplier": 1.3, "icon": "piggy", "minutes": 60 },
+    { "id": "noSpend120", "kind": "noSpend", "tier": "medium", "multiplier": 1.6, "icon": "piggy", "minutes": 120 },
+    { "id": "clicks500", "kind": "clicks", "tier": "medium", "multiplier": 1.7, "icon": "cursor", "goal": 500, "minutes": 5 },
+    { "id": "clicks1000", "kind": "clicks", "tier": "hard", "multiplier": 2.5, "icon": "cursor", "goal": 1000, "minutes": 7 },
+    { "id": "earn60", "kind": "earn", "tier": "medium", "multiplier": 1.8, "icon": "coin", "goal": 100, "minutes": 60, "boost": 1.5 },
+    { "id": "quests60", "kind": "quests", "tier": "medium", "multiplier": 2, "icon": "quest", "goal": 2, "minutes": 60 },
+    { "id": "event1", "kind": "events", "tier": "easy", "multiplier": 1.5, "icon": "star", "goal": 1 },
+    { "id": "hardships2", "kind": "hardships", "tier": "medium", "multiplier": 2, "icon": "warning", "goal": 2 },
+    { "id": "hardships3", "kind": "hardships", "tier": "hard", "multiplier": 3, "icon": "warning", "goal": 3 },
+  ],
+}

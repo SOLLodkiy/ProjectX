@@ -22,6 +22,8 @@
     <ProjectReference Include="..\..\src\ADHDWindows.Core\ADHDWindows.Core.csproj" />
     <ProjectReference Include="..\..\src\ADHDWindows.Platform\ADHDWindows.Platform.csproj" />
     <ProjectReference Include="..\..\src\ADHDWindows.App\ADHDWindows.App.csproj" />
+    <ProjectReference Include="..\..\src\ADHDWindows.Modules.Bets\ADHDWindows.Modules.Bets.csproj" />
+    <ProjectReference Include="..\..\src\ADHDWindows.Modules.Cards\ADHDWindows.Modules.Cards.csproj" />
     <ProjectReference Include="..\..\src\ADHDWindows.Modules.Clicks\ADHDWindows.Modules.Clicks.csproj" />
     <ProjectReference Include="..\..\src\ADHDWindows.Modules.Locks\ADHDWindows.Modules.Locks.csproj" />
     <ProjectReference Include="..\..\src\ADHDWindows.Modules.Time\ADHDWindows.Modules.Time.csproj" />

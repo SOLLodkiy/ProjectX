@@ -19,6 +19,18 @@ public sealed record AppStopping;
 /// <summary>Важное изменение, например покупка: сохранение записывается на диск сразу, не дожидаясь автосохранения.</summary>
 public sealed record SaveRequested;
 
+/// <summary>
+/// Связанные изменения баланса и состояния модуля. Ядро вызывает <paramref name="Apply"/> и записывает всё на диск
+/// одной записью: после сбоя в сохранении либо все изменения, либо ни одного.
+/// </summary>
+public sealed record AtomicSaveRequested(Action Apply);
+
+/// <summary>
+/// Игрок нажал аварийную клавишу, программа сейчас закроется. Приходит не в потоке интерфейса, до сохранения.
+/// Обработчик не должен ждать другие потоки.
+/// </summary>
+public sealed record EmergencyStopping;
+
 public sealed class EventBus(ILog log) : IEventBus
 {
     private readonly Dictionary<Type, List<Delegate>> _handlers = [];

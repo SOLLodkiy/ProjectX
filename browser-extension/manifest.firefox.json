@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ADHDWindows",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Сайты открываются за монетки ADHDWindows, а видео и музыка приносят монетки. Работает вместе с программой.",
   "browser_specific_settings": {
     "gecko": { "id": "adhdwindows@adhdwindows.app", "strict_min_version": "128.0" }

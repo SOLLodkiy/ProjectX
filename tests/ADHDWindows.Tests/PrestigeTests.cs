@@ -4,6 +4,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using ADHDWindows.App.Design;
 using ADHDWindows.App.Shop;
+using ADHDWindows.Core.Bets;
 using ADHDWindows.Core.Data;
 using ADHDWindows.Core.Economy;
 using ADHDWindows.Core.Events;
@@ -191,6 +192,22 @@ public sealed class PrestigeHostTests : IDisposable
         Assert.False(Status(host).IsAvailable);
         Assert.Equal((0, 0L), (Status(host).Count, Status(host).Stars));
         Assert.Equal(before, host.Economy.Balance);
+    }
+
+    [Fact]
+    public void Prestige_waits_until_the_bet_is_over()
+    {
+        using var host = Start();
+        Play(host);
+        var view = new BetView("a", "a", "dice", 10, 3, 0, 0, 0, 60, BetWait.None);
+        host.Events.Publish(new BetsChanged(new BetLimits(), [], view));
+        Assert.True(Status(host) is { IsReached: true, IsAvailable: false });
+        host.Events.Publish(new PrestigeRequested());
+        Assert.Equal(0, Status(host).Count);
+
+        host.Events.Publish(new BetsChanged(new BetLimits(), [], null));
+        host.Events.Publish(new PrestigeRequested());
+        Assert.Equal(1, Status(host).Count);
     }
 
     [Fact]

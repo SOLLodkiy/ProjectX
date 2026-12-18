@@ -25,6 +25,9 @@ public sealed record CoinsEarned(string Source, long Amount, long Balance);
 /// <summary>Трата с баланса.</summary>
 public sealed record CoinsSpent(string Reason, long Amount, long Balance);
 
+/// <summary>Списанное вернулось. Это не доход: в заработок и статистику дохода оно не входит.</summary>
+public sealed record CoinsRefunded(string Reason, long Amount, long Balance);
+
 /// <summary>Кошелёк и единая формула дохода. Все методы можно вызывать из любого потока.</summary>
 public interface IEconomy
 {
@@ -41,6 +44,12 @@ public interface IEconomy
     /// Возвращает зачисленные целые монетки.
     /// </summary>
     long Earn(string source, decimal baseAmount);
+
+    /// <summary>Зачисляет ровно <paramref name="amount"/> монеток мимо формулы: улучшения и бонусы на них не действуют.</summary>
+    long EarnExact(string source, long amount);
+
+    /// <summary>Возвращает списанное раньше по причине <paramref name="reason"/>. Это не доход.</summary>
+    void Refund(long amount, string reason);
 
     /// <summary>Списывает монетки целиком, а если их не хватает, не меняет баланс и возвращает false.</summary>
     bool TrySpend(long amount, string reason);

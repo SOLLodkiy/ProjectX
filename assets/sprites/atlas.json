@@ -1,6 +1,6 @@
 {
   "width": 256,
-  "height": 74,
+  "height": 134,
   "sprites": [
     {
       "name": "chest",
@@ -53,7 +53,7 @@
       "frames": 1
     },
     {
-      "name": "chart",
+      "name": "card_ads",
       "x": 101,
       "y": 0,
       "width": 16,
@@ -63,7 +63,7 @@
       "frames": 1
     },
     {
-      "name": "check",
+      "name": "card_blink",
       "x": 118,
       "y": 0,
       "width": 16,
@@ -73,7 +73,7 @@
       "frames": 1
     },
     {
-      "name": "clock",
+      "name": "card_boss",
       "x": 135,
       "y": 0,
       "width": 16,
@@ -83,7 +83,7 @@
       "frames": 1
     },
     {
-      "name": "clover",
+      "name": "card_caesar",
       "x": 152,
       "y": 0,
       "width": 16,
@@ -93,18 +93,8 @@
       "frames": 1
     },
     {
-      "name": "coin",
+      "name": "card_chain",
       "x": 169,
-      "y": 0,
-      "width": 16,
-      "height": 16,
-      "slice": 0,
-      "fps": 8,
-      "frames": 4
-    },
-    {
-      "name": "crown",
-      "x": 234,
       "y": 0,
       "width": 16,
       "height": 16,
@@ -113,7 +103,47 @@
       "frames": 1
     },
     {
-      "name": "cursor",
+      "name": "card_chest",
+      "x": 186,
+      "y": 0,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_clones",
+      "x": 203,
+      "y": 0,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_coinDust",
+      "x": 220,
+      "y": 0,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_coinRain",
+      "x": 237,
+      "y": 0,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_combo",
       "x": 0,
       "y": 33,
       "width": 16,
@@ -123,7 +153,7 @@
       "frames": 1
     },
     {
-      "name": "dice",
+      "name": "card_darkness",
       "x": 17,
       "y": 33,
       "width": 16,
@@ -133,7 +163,7 @@
       "frames": 1
     },
     {
-      "name": "film",
+      "name": "card_drunk",
       "x": 34,
       "y": 33,
       "width": 16,
@@ -143,7 +173,7 @@
       "frames": 1
     },
     {
-      "name": "flame",
+      "name": "card_fly",
       "x": 51,
       "y": 33,
       "width": 16,
@@ -153,7 +183,7 @@
       "frames": 1
     },
     {
-      "name": "gamepad",
+      "name": "card_fog",
       "x": 68,
       "y": 33,
       "width": 16,
@@ -163,7 +193,7 @@
       "frames": 1
     },
     {
-      "name": "gear",
+      "name": "card_giantCursor",
       "x": 85,
       "y": 33,
       "width": 16,
@@ -173,7 +203,7 @@
       "frames": 1
     },
     {
-      "name": "heart",
+      "name": "card_glass",
       "x": 102,
       "y": 33,
       "width": 16,
@@ -183,7 +213,7 @@
       "frames": 1
     },
     {
-      "name": "keyboard",
+      "name": "card_goblin",
       "x": 119,
       "y": 33,
       "width": 16,
@@ -193,7 +223,7 @@
       "frames": 1
     },
     {
-      "name": "lock",
+      "name": "card_goldenCoin",
       "x": 136,
       "y": 33,
       "width": 16,
@@ -203,7 +233,7 @@
       "frames": 1
     },
     {
-      "name": "magnet",
+      "name": "card_gravity",
       "x": 153,
       "y": 33,
       "width": 16,
@@ -213,7 +243,7 @@
       "frames": 1
     },
     {
-      "name": "medal",
+      "name": "card_ice",
       "x": 170,
       "y": 33,
       "width": 16,
@@ -223,7 +253,7 @@
       "frames": 1
     },
     {
-      "name": "moon",
+      "name": "card_inversion",
       "x": 187,
       "y": 33,
       "width": 16,
@@ -233,7 +263,7 @@
       "frames": 1
     },
     {
-      "name": "note",
+      "name": "card_invisible",
       "x": 204,
       "y": 33,
       "width": 16,
@@ -243,7 +273,7 @@
       "frames": 1
     },
     {
-      "name": "piggy",
+      "name": "card_lag",
       "x": 221,
       "y": 33,
       "width": 16,
@@ -253,7 +283,7 @@
       "frames": 1
     },
     {
-      "name": "quest",
+      "name": "card_lava",
       "x": 238,
       "y": 33,
       "width": 16,
@@ -263,7 +293,7 @@
       "frames": 1
     },
     {
-      "name": "shield",
+      "name": "card_luckyHour",
       "x": 0,
       "y": 50,
       "width": 16,
@@ -273,7 +303,7 @@
       "frames": 1
     },
     {
-      "name": "shop",
+      "name": "card_magnet",
       "x": 17,
       "y": 50,
       "width": 16,
@@ -283,7 +313,7 @@
       "frames": 1
     },
     {
-      "name": "star",
+      "name": "card_maze",
       "x": 34,
       "y": 50,
       "width": 16,
@@ -293,7 +323,7 @@
       "frames": 1
     },
     {
-      "name": "ticket",
+      "name": "card_merchant",
       "x": 51,
       "y": 50,
       "width": 16,
@@ -303,7 +333,7 @@
       "frames": 1
     },
     {
-      "name": "trophy",
+      "name": "card_mirror",
       "x": 68,
       "y": 50,
       "width": 16,
@@ -313,7 +343,7 @@
       "frames": 1
     },
     {
-      "name": "unlock",
+      "name": "card_noGlasses",
       "x": 85,
       "y": 50,
       "width": 16,
@@ -323,7 +353,7 @@
       "frames": 1
     },
     {
-      "name": "warning",
+      "name": "card_oneWindow",
       "x": 102,
       "y": 50,
       "width": 16,
@@ -333,9 +363,529 @@
       "frames": 1
     },
     {
-      "name": "grip",
+      "name": "card_pixelRain",
       "x": 119,
       "y": 50,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_pollution",
+      "x": 136,
+      "y": 50,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_randomSounds",
+      "x": 153,
+      "y": 50,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_riddle",
+      "x": 170,
+      "y": 50,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_rockfall",
+      "x": 187,
+      "y": 50,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_sale",
+      "x": 204,
+      "y": 50,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_seasonal",
+      "x": 221,
+      "y": 50,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_snail",
+      "x": 238,
+      "y": 50,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_snake",
+      "x": 0,
+      "y": 67,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_sniper",
+      "x": 17,
+      "y": 67,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_snow",
+      "x": 34,
+      "y": 67,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_snowdrift",
+      "x": 51,
+      "y": 67,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_storm",
+      "x": 68,
+      "y": 67,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_swapButtons",
+      "x": 85,
+      "y": 67,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_tax",
+      "x": 102,
+      "y": 67,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_teleport",
+      "x": 119,
+      "y": 67,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_tinyCursor",
+      "x": 136,
+      "y": 67,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_tremor",
+      "x": 153,
+      "y": 67,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_twilight",
+      "x": 170,
+      "y": 67,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_upsideDown",
+      "x": 187,
+      "y": 67,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_virtualKeyboard",
+      "x": 204,
+      "y": 67,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_wanderingWindows",
+      "x": 221,
+      "y": 67,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_wheel",
+      "x": 238,
+      "y": 67,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "card_wind",
+      "x": 0,
+      "y": 84,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "chart",
+      "x": 17,
+      "y": 84,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "check",
+      "x": 34,
+      "y": 84,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "clock",
+      "x": 51,
+      "y": 84,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "clover",
+      "x": 68,
+      "y": 84,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "coin",
+      "x": 85,
+      "y": 84,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 8,
+      "frames": 4
+    },
+    {
+      "name": "crown",
+      "x": 150,
+      "y": 84,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "cursor",
+      "x": 167,
+      "y": 84,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "dice",
+      "x": 184,
+      "y": 84,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "film",
+      "x": 201,
+      "y": 84,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "flame",
+      "x": 218,
+      "y": 84,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "gamepad",
+      "x": 235,
+      "y": 84,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "gear",
+      "x": 0,
+      "y": 101,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "heart",
+      "x": 17,
+      "y": 101,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "keyboard",
+      "x": 34,
+      "y": 101,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "lock",
+      "x": 51,
+      "y": 101,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "magnet",
+      "x": 68,
+      "y": 101,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "medal",
+      "x": 85,
+      "y": 101,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "moon",
+      "x": 102,
+      "y": 101,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "note",
+      "x": 119,
+      "y": 101,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "piggy",
+      "x": 136,
+      "y": 101,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "quest",
+      "x": 153,
+      "y": 101,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "shield",
+      "x": 170,
+      "y": 101,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "shop",
+      "x": 187,
+      "y": 101,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "star",
+      "x": 204,
+      "y": 101,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "ticket",
+      "x": 221,
+      "y": 101,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "trophy",
+      "x": 238,
+      "y": 101,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "unlock",
+      "x": 0,
+      "y": 118,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "warning",
+      "x": 17,
+      "y": 118,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "grip",
+      "x": 34,
+      "y": 118,
       "width": 5,
       "height": 14,
       "slice": 0,
@@ -344,8 +894,8 @@
     },
     {
       "name": "close",
-      "x": 125,
-      "y": 50,
+      "x": 40,
+      "y": 118,
       "width": 9,
       "height": 9,
       "slice": 0,
@@ -354,8 +904,8 @@
     },
     {
       "name": "button",
-      "x": 135,
-      "y": 50,
+      "x": 50,
+      "y": 118,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -364,8 +914,8 @@
     },
     {
       "name": "button_danger",
-      "x": 143,
-      "y": 50,
+      "x": 58,
+      "y": 118,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -374,8 +924,8 @@
     },
     {
       "name": "button_danger_down",
-      "x": 151,
-      "y": 50,
+      "x": 66,
+      "y": 118,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -384,8 +934,8 @@
     },
     {
       "name": "button_danger_hover",
-      "x": 159,
-      "y": 50,
+      "x": 74,
+      "y": 118,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -394,8 +944,8 @@
     },
     {
       "name": "button_disabled",
-      "x": 167,
-      "y": 50,
+      "x": 82,
+      "y": 118,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -404,8 +954,8 @@
     },
     {
       "name": "button_down",
-      "x": 175,
-      "y": 50,
+      "x": 90,
+      "y": 118,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -414,8 +964,8 @@
     },
     {
       "name": "button_hover",
-      "x": 183,
-      "y": 50,
+      "x": 98,
+      "y": 118,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -424,8 +974,8 @@
     },
     {
       "name": "button_primary",
-      "x": 191,
-      "y": 50,
+      "x": 106,
+      "y": 118,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -434,8 +984,8 @@
     },
     {
       "name": "button_primary_down",
-      "x": 199,
-      "y": 50,
+      "x": 114,
+      "y": 118,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -444,8 +994,8 @@
     },
     {
       "name": "button_primary_hover",
-      "x": 207,
-      "y": 50,
+      "x": 122,
+      "y": 118,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -454,8 +1004,8 @@
     },
     {
       "name": "inset",
-      "x": 215,
-      "y": 50,
+      "x": 130,
+      "y": 118,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -464,8 +1014,8 @@
     },
     {
       "name": "panel",
-      "x": 223,
-      "y": 50,
+      "x": 138,
+      "y": 118,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -474,8 +1024,8 @@
     },
     {
       "name": "tab",
-      "x": 231,
-      "y": 50,
+      "x": 146,
+      "y": 118,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -484,8 +1034,8 @@
     },
     {
       "name": "tab_active",
-      "x": 239,
-      "y": 50,
+      "x": 154,
+      "y": 118,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -494,8 +1044,8 @@
     },
     {
       "name": "tab_hover",
-      "x": 247,
-      "y": 50,
+      "x": 162,
+      "y": 118,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -504,8 +1054,8 @@
     },
     {
       "name": "toast_danger",
-      "x": 0,
-      "y": 67,
+      "x": 170,
+      "y": 118,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -514,8 +1064,8 @@
     },
     {
       "name": "toast_info",
-      "x": 8,
-      "y": 67,
+      "x": 178,
+      "y": 118,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -524,8 +1074,8 @@
     },
     {
       "name": "toast_reward",
-      "x": 16,
-      "y": 67,
+      "x": 186,
+      "y": 118,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -534,8 +1084,8 @@
     },
     {
       "name": "toast_success",
-      "x": 24,
-      "y": 67,
+      "x": 194,
+      "y": 118,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -544,8 +1094,8 @@
     },
     {
       "name": "window",
-      "x": 32,
-      "y": 67,
+      "x": 202,
+      "y": 118,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -554,8 +1104,8 @@
     },
     {
       "name": "list_hover",
-      "x": 40,
-      "y": 67,
+      "x": 210,
+      "y": 118,
       "width": 5,
       "height": 5,
       "slice": 2,
@@ -564,8 +1114,8 @@
     },
     {
       "name": "list_selected",
-      "x": 46,
-      "y": 67,
+      "x": 216,
+      "y": 118,
       "width": 5,
       "height": 5,
       "slice": 2,
@@ -574,8 +1124,8 @@
     },
     {
       "name": "scroll_thumb",
-      "x": 52,
-      "y": 67,
+      "x": 222,
+      "y": 118,
       "width": 5,
       "height": 5,
       "slice": 2,
@@ -584,8 +1134,8 @@
     },
     {
       "name": "scroll_thumb_hover",
-      "x": 58,
-      "y": 67,
+      "x": 228,
+      "y": 118,
       "width": 5,
       "height": 5,
       "slice": 2,
@@ -594,8 +1144,8 @@
     },
     {
       "name": "title_bar",
-      "x": 64,
-      "y": 67,
+      "x": 234,
+      "y": 118,
       "width": 5,
       "height": 5,
       "slice": 2,

@@ -59,7 +59,8 @@ internal sealed class PrestigePanel : PixelFrame
         Visibility = Visibility.Visible;
         _cycle.Text = _texts.Get("prestige.cycle", CoinFormat.Short(status.CycleEarned), CoinFormat.Short(status.Threshold));
         _meter.Share = status.Share;
-        _gain.Text = status.IsAvailable ? _texts.Get("prestige.ready", status.NextStars) : _texts.Get("prestige.locked");
+        _gain.Text = status is { IsReached: true, Blocked: true } ? _texts.Get("prestige.blocked")
+            : status.IsAvailable ? _texts.Get("prestige.ready", status.NextStars) : _texts.Get("prestige.locked");
         _gain.Foreground = PixelAssets.Current.Brush(status.IsAvailable ? "gold" : "mist");
         _bonus.Text = _texts.Get("prestige.bonus", status.BonusPercent.ToString("0.##", CultureInfo.CurrentCulture), status.Count);
         Button.IsEnabled = status.IsAvailable;
