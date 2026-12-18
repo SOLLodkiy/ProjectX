@@ -232,7 +232,7 @@ public sealed partial class ContentTests
     {
         var keys = Sources.Select(source => $"stats.source.{source}")
             .Concat(EventRules.Load(_data, _log).Events.Keys.SelectMany(id => new[] { $"events.{id}.title", $"stats.counter.events.{id}" }))
-            .Concat(new[] { "events.completed", "chests.opened", "chests.common", "chests.rare", "chests.legendary", "clicks.critical", "locks.lucky", "hardships.shielded" }
+            .Concat(new[] { "events.completed", "chests.opened", "chests.common", "chests.rare", "chests.legendary", "clicks.critical", "locks.lucky", "hardships.shielded", "hardships.skipped" }
                 .Select(counter => $"stats.counter.{counter}"));
         Assert.All(keys, key => Assert.NotEqual(key, _texts.Get(key)));
     }

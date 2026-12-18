@@ -32,8 +32,10 @@ public partial class App : Application
 
     /// <summary>Настройка: сочетание клавиш окна «Логи».</summary>
     private const string StatsHotkeySetting = "stats/hotkey";
+    private const string SkipHotkeySetting = "hardships/skipHotkey";
 
     private static readonly Hotkey DefaultStatsHotkey = new(HotkeyModifiers.Control | HotkeyModifiers.Alt | HotkeyModifiers.Shift, 'L');
+    private static readonly Hotkey DefaultSkipHotkey = new(HotkeyModifiers.Control | HotkeyModifiers.Alt | HotkeyModifiers.Shift, 'P');
 
     private FileLog? _log;
     private SingleInstanceGuard? _instanceGuard;
@@ -56,6 +58,7 @@ public partial class App : Application
     private EventScreen? _eventScreen;
     private CosmeticsScreen? _cosmeticsScreen;
     private GlobalHotkey? _statsHotkey;
+    private GlobalHotkey? _skipHotkey;
     private ShowcaseWindow? _showcase;
     private bool _designReady;
 
@@ -141,7 +144,7 @@ public partial class App : Application
             _hud.Start();
         }
 
-        StartStatsHotkey(log);
+        StartHotkeys(log);
         _progressScreen.ShowPending();
 
         // Модуль мог заблокировать уже открытые программы раньше, чем загрузилась дизайн-система.
@@ -173,32 +176,47 @@ public partial class App : Application
         }
     }
 
-    /// <summary>Горячая клавиша окна «Логи». Занятое сочетание не мешает работе: окно открывается из HUD и трея.</summary>
-    private void StartStatsHotkey(FileLog log)
+    /// <summary>Горячие клавиши окна «Логи» и пропуска усложнения.</summary>
+    private void StartHotkeys(FileLog log)
     {
-        var text = _host!.Settings.Get<string>(StatsHotkeySetting);
+        _statsHotkey = StartHotkey(StatsHotkeySetting, DefaultStatsHotkey, "stats.hotkeyBusy", () => Dispatcher.BeginInvoke(() => _statsScreen?.Open()), log);
+        _skipHotkey = StartHotkey(SkipHotkeySetting, DefaultSkipHotkey, "hardships.skipBusy", () => _hardshipScreen?.Skip(), log, _statsHotkey?.Hotkey);
+        _hardshipScreen!.SkipHotkey = _skipHotkey?.Hotkey.ToString();
+    }
+
+    /// <summary>
+    /// Подключает сочетание из настройки <paramref name="setting"/>. Занятое сочетание не мешает работе: то же самое
+    /// есть в трее. Null — клавиша не подключена.
+    /// </summary>
+    private GlobalHotkey? StartHotkey(string setting, Hotkey fallback, string busyKey, Action action, FileLog log, Hotkey? taken = null)
+    {
+        var text = _host!.Settings.Get<string>(setting);
         if (!Hotkey.TryParse(text, out var hotkey))
         {
             if (text is not null)
             {
-                log.Warn($"Неверное сочетание клавиш в настройке {StatsHotkeySetting}: {text}");
+                log.Warn($"Неверное сочетание клавиш в настройке {setting}: {text}");
             }
 
-            hotkey = DefaultStatsHotkey;
+            hotkey = fallback;
         }
 
-        if (hotkey == _hotkey)
+        if (hotkey == _hotkey || hotkey == taken)
         {
-            log.Warn($"Клавиша логов совпадает с аварийной остановкой и не подключена: {hotkey}");
-            return;
+            log.Warn($"Сочетание {hotkey} из настройки {setting} уже занято самой программой и не подключено");
+            return null;
         }
 
-        _statsHotkey = new GlobalHotkey(hotkey, () => Dispatcher.BeginInvoke(() => _statsScreen?.Open()), log);
-        if (!_statsHotkey.Start())
+        var listener = new GlobalHotkey(hotkey, action, log);
+        if (listener.Start())
         {
-            log.Warn($"Клавиша логов занята: {hotkey}");
-            ShowSafetyWarning("stats.hotkeyBusy", hotkey);
+            return listener;
         }
+
+        log.Warn($"Сочетание {hotkey} из настройки {setting} занято");
+        ShowSafetyWarning(busyKey, hotkey);
+        listener.Dispose();
+        return null;
     }
 
     private void StartWatchdog(AppPaths paths, FileLog log)
@@ -277,6 +295,7 @@ public partial class App : Application
         _presenceScreen?.Dispose();
         _shopScreen?.Dispose();
         _statsHotkey?.Dispose();
+        _skipHotkey?.Dispose();
         _statsScreen?.Dispose();
         _questScreen?.Dispose();
         _progressScreen?.Dispose();

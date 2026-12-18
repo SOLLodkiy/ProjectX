@@ -381,7 +381,7 @@ public sealed class HardshipSchedulerTests : IDisposable
         Assert.Empty(_log.Errors);
         Assert.Empty(_log.Warnings);
         Assert.Equal(20, rules.IntervalMinutes);
-        Assert.Equal(new LevelRules(120, 180, 25), rules.For(HardshipLevel.Medium));
+        Assert.Equal(new LevelRules(120, 180, 25, 120), rules.For(HardshipLevel.Medium));
         Assert.Equal(0.5m, rules.For(HardshipMode.Off).Multiplier);
         Assert.Equal([1d, 2d, 3d], rules.For(HardshipMode.Hardcore).Weights);
     }

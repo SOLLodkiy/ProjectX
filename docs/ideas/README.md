@@ -16,3 +16,5 @@
 | 012 | Косметика, питомец и звук | [012-cosmetics-and-pet.md](012-cosmetics-and-pet.md) | 19 |
 | 013 | Разброс цен | [013-price-spread.md](013-price-spread.md) | 21 |
 | 014 | Новые усложнения от пользователя | [014-more-hardships.md](014-more-hardships.md) | 16 |
+| 015 | Усложнения «Лабиринт» и «Без очков» | [015-maze-and-no-glasses.md](015-maze-and-no-glasses.md) | после 20 |
+| 016 | Пропуск усложнения за монетки | [016-paid-skip.md](016-paid-skip.md) | после 20 |

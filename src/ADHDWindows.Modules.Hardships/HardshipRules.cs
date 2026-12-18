@@ -4,8 +4,11 @@ using ADHDWindows.Core.Logging;
 
 namespace ADHDWindows.Modules.Hardships;
 
-/// <summary>Длительность одного уровня сложности: случайная между <paramref name="Min"/> и <paramref name="Max"/> секундами.</summary>
-public sealed record LevelRules(double Min, double Max, decimal Bonus);
+/// <summary>
+/// Длительность одного уровня сложности: случайная между <paramref name="Min"/> и <paramref name="Max"/> секундами.
+/// <paramref name="Skip"/> — цена пропуска в монетках.
+/// </summary>
+public sealed record LevelRules(double Min, double Max, decimal Bonus, long Skip = 0);
 
 /// <summary>Режим: множитель дохода, во сколько раз чаще усложнения и веса уровней «лёгкое, среднее, сложное».</summary>
 public sealed record ModeRules(decimal Multiplier, double Frequency, double[] Weights);
@@ -32,9 +35,9 @@ public sealed record HardshipRules(
         FirstDelayMinutes: 3,
         new Dictionary<HardshipLevel, LevelRules>
         {
-            [HardshipLevel.Easy] = new(300, 300, 15),
-            [HardshipLevel.Medium] = new(120, 180, 25),
-            [HardshipLevel.Hard] = new(45, 60, 40),
+            [HardshipLevel.Easy] = new(300, 300, 15, 60),
+            [HardshipLevel.Medium] = new(120, 180, 25, 120),
+            [HardshipLevel.Hard] = new(45, 60, 40, 200),
         },
         new Dictionary<HardshipMode, ModeRules>
         {
@@ -62,7 +65,8 @@ public sealed record HardshipRules(
         {
             if (rules is { Min: > 0 } && rules.Max >= rules.Min && rules.Bonus >= 0)
             {
-                levels[level] = rules;
+                // Пропуск не бывает бесплатным: без цены действует обычная.
+                levels[level] = rules.Skip > 0 ? rules : rules with { Skip = Default.Levels[level].Skip };
             }
             else
             {

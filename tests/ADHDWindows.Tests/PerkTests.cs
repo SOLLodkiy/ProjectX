@@ -305,6 +305,56 @@ public sealed class PerkTests
         }
     }
 
+    [Fact]
+    public void Skipping_costs_coins_by_level_and_gives_no_bonus()
+    {
+        var started = new List<HardshipStarted>();
+        var ended = new List<HardshipEnded>();
+        var skipped = new List<HardshipSkipped>();
+        var denied = new List<HardshipSkipDenied>();
+        HardshipStatus? status = null;
+        _bus.Subscribe<HardshipStarted>(started.Add);
+        _bus.Subscribe<HardshipEnded>(ended.Add);
+        _bus.Subscribe<HardshipSkipped>(skipped.Add);
+        _bus.Subscribe<HardshipSkipDenied>(denied.Add);
+        _bus.Subscribe<HardshipStatus>(value => status = value);
+        using var scheduler = Hardships();
+        Assert.False(scheduler.Skip(), "пропускать нечего");
+        Assert.Empty(denied);
+
+        // Предупреждение: монеток не хватает, усложнение начинается как обычно.
+        var price = HardshipRules.Default.For(HardshipLevel.Easy).Skip;
+        GoTo(scheduler);
+        Assert.Equal(price, status!.SkipPrice);
+        Assert.False(scheduler.Skip());
+        Assert.Equal(price, Assert.Single(denied).Price);
+        _clock.Advance(TimeSpan.FromSeconds(HardshipRules.Default.WarningSeconds));
+        scheduler.Tick(null);
+        Assert.Single(started);
+
+        // Работающее усложнение снимается за монетки, бонуса нет.
+        _economy.Earn("developer", price * 2);
+        Assert.True(scheduler.Skip());
+        Assert.Null(scheduler.Active);
+        Assert.Equal(price, _economy.Balance);
+        Assert.Equal(0, Assert.Single(ended).Bonus);
+        Assert.Null(status.SkipPrice);
+
+        // Объявленное усложнение пропускается, не начавшись.
+        GoTo(scheduler);
+        Assert.True(scheduler.Skip());
+        Assert.Equal(0, _economy.Balance);
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        scheduler.Tick(null);
+        Assert.Single(started);
+        Assert.Equal(2, skipped.Count);
+
+        // Чем сложнее усложнение, тем дороже пропуск.
+        var prices = Enum.GetValues<HardshipLevel>().Select(level => HardshipRules.Default.For(level).Skip).ToList();
+        Assert.Equal(prices.Order(), prices);
+        Assert.Equal(3, prices.Distinct().Count());
+    }
+
     private HardshipScheduler Hardships(params UpgradeLevel[] owned)
     {
         var scheduler = new HardshipScheduler(HardshipRules.Default, _economy, _bus, _saves, new MemoryStore(), _texts, _clock, new Random(1), _log);

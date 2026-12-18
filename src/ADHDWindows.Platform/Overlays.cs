@@ -93,6 +93,12 @@ public sealed class OverlayThread : IDisposable
     /// <summary>Сплошное окно одного цвета с формой из прямоугольников, мышь проходит сквозь него.</summary>
     public RegionOverlay CreateRegion(uint rgb, byte alpha) => Invoke(() => Track(new RegionOverlay(this, rgb, alpha)));
 
+    /// <summary>
+    /// Размывает всё под собой, включая окна самой программы; мышь проходит сквозь окно.
+    /// <paramref name="strength"/> от 0 (чётко) до 255 (полное размытие).
+    /// </summary>
+    public BlurOverlay CreateBlur(byte strength) => Invoke(() => Track(new BlurOverlay(this, strength)));
+
     /// <summary>Картинка с прозрачностью. Клик по видимой точке вызывает <paramref name="click"/>, если он задан.</summary>
     public SpriteOverlay CreateSprite(Action<int, int>? click) => Invoke(() => Track(new SpriteOverlay(this, click)));
 
@@ -259,6 +265,9 @@ public abstract class OverlayWindow
 
     public bool IsVisible => _visible;
 
+    /// <summary>Лежит ли окно и поверх окон самой программы ADHDWindows.</summary>
+    private protected virtual bool CoversApp => false;
+
     /// <summary>Закрывает окно. Повторный вызов безопасен.</summary>
     public void Destroy()
     {
@@ -288,6 +297,12 @@ public abstract class OverlayWindow
         }
 
         var insertAfter = TopMostWindow;
+        if (CoversApp)
+        {
+            SetWindowPos(Handle, insertAfter, 0, 0, 0, 0, NoMove | NoSize | NoActivateFlag | OwnerNoZOrder);
+            return;
+        }
+
         var process = Environment.ProcessId;
         EnumWindows(
             (window, _) =>
@@ -461,8 +476,17 @@ public sealed class RegionOverlay : OverlayWindow
     private const uint NoZOrder = 0x0004;
     private const uint NoActivateFlag = 0x0010;
 
+    private const int StretchNearest = 3;
+    private const uint SourceCopy = 0x00CC0020;
+
     private readonly IntPtr _brush;
     private ScreenRect _area;
+    private IntPtr _textureDc;
+    private IntPtr _textureBitmap;
+    private IntPtr _textureBits;
+    private int _textureWidth;
+    private int _textureHeight;
+    private int _textureScale = 1;
 
     internal RegionOverlay(OverlayThread owner, uint rgb, byte alpha)
         : base(owner, clickThrough: true)
@@ -516,9 +540,62 @@ public sealed class RegionOverlay : OverlayWindow
         SetVisible(true);
     }
 
+    /// <summary>
+    /// Заменяет сплошной цвет картинкой во всё окно. Точка картинки занимает <paramref name="scale"/> пикселей экрана,
+    /// прозрачность точек не учитывается. Сама картинка задаётся через <see cref="Draw"/>.
+    /// </summary>
+    public void SetTexture(int width, int height, int scale)
+    {
+        FreeTexture();
+        var header = new BitmapHeader { Size = 40, Width = width, Height = -height, Planes = 1, BitCount = 32 };
+        _textureDc = CreateCompatibleDC(IntPtr.Zero);
+        _textureBitmap = CreateDIBSection(_textureDc, ref header, 0, out _textureBits, IntPtr.Zero, 0);
+        if (_textureBitmap == IntPtr.Zero)
+        {
+            throw new InvalidOperationException("Не удалось создать картинку оверлея");
+        }
+
+        SelectObject(_textureDc, _textureBitmap);
+        (_textureWidth, _textureHeight, _textureScale) = (width, height, scale);
+    }
+
+    /// <summary>Переносит в окно часть <paramref name="part"/> картинки <paramref name="pixels"/>; координаты — в точках картинки.</summary>
+    public void Draw(uint[] pixels, ScreenRect part)
+    {
+        var left = Math.Max(0, part.Left);
+        var top = Math.Max(0, part.Top);
+        var width = Math.Min(_textureWidth, part.Right) - left;
+        var bottom = Math.Min(_textureHeight, part.Bottom);
+        if (_textureBits == IntPtr.Zero || width <= 0 || bottom <= top || pixels.Length < _textureWidth * _textureHeight)
+        {
+            return;
+        }
+
+        for (var y = top; y < bottom; y++)
+        {
+            var offset = (y * _textureWidth) + left;
+            Marshal.Copy((int[])(object)pixels, offset, _textureBits + (offset * 4), width);
+        }
+
+        var rect = new NativeRect
+        {
+            Left = left * _textureScale,
+            Top = top * _textureScale,
+            Right = (left + width) * _textureScale,
+            Bottom = bottom * _textureScale,
+        };
+        InvalidateRect(Handle, ref rect, false);
+    }
+
     private protected override bool OnMessage(uint message, IntPtr wParam, IntPtr lParam, out IntPtr result)
     {
         result = IntPtr.Zero;
+        if (message == EraseBackground && _textureBits != IntPtr.Zero)
+        {
+            result = new IntPtr(1);
+            return true;
+        }
+
         if (message == EraseBackground)
         {
             GetClientRect(Handle, out var rect);
@@ -531,8 +608,16 @@ public sealed class RegionOverlay : OverlayWindow
         {
             var paint = new byte[72];
             var dc = BeginPaint(Handle, paint);
-            GetClientRect(Handle, out var rect);
-            FillRect(dc, ref rect, _brush);
+            if (_textureBits != IntPtr.Zero)
+            {
+                PaintTexture(dc, paint);
+            }
+            else
+            {
+                GetClientRect(Handle, out var rect);
+                FillRect(dc, ref rect, _brush);
+            }
+
             EndPaint(Handle, paint);
             return true;
         }
@@ -540,7 +625,54 @@ public sealed class RegionOverlay : OverlayWindow
         return false;
     }
 
-    private protected override void OnDestroyed() => DeleteObject(_brush);
+    private protected override void OnDestroyed()
+    {
+        DeleteObject(_brush);
+        FreeTexture();
+    }
+
+    /// <summary>Рисует только обновляемую часть окна: рабочий стол из нескольких мониторов слишком велик для каждого кадра.</summary>
+    private void PaintTexture(IntPtr dc, byte[] paint)
+    {
+        // rcPaint в PAINTSTRUCT лежит сразу после HDC и BOOL fErase.
+        var offset = IntPtr.Size + 4;
+        var left = BitConverter.ToInt32(paint, offset) / _textureScale;
+        var top = BitConverter.ToInt32(paint, offset + 4) / _textureScale;
+        var right = Math.Min(_textureWidth, (BitConverter.ToInt32(paint, offset + 8) + _textureScale - 1) / _textureScale);
+        var bottom = Math.Min(_textureHeight, (BitConverter.ToInt32(paint, offset + 12) + _textureScale - 1) / _textureScale);
+        if (right <= left || bottom <= top)
+        {
+            return;
+        }
+
+        SetStretchBltMode(dc, StretchNearest);
+        StretchBlt(
+            dc,
+            left * _textureScale,
+            top * _textureScale,
+            (right - left) * _textureScale,
+            (bottom - top) * _textureScale,
+            _textureDc,
+            left,
+            top,
+            right - left,
+            bottom - top,
+            SourceCopy);
+    }
+
+    private void FreeTexture()
+    {
+        if (_textureDc == IntPtr.Zero)
+        {
+            return;
+        }
+
+        DeleteDC(_textureDc);
+        DeleteObject(_textureBitmap);
+        _textureDc = IntPtr.Zero;
+        _textureBitmap = IntPtr.Zero;
+        _textureBits = IntPtr.Zero;
+    }
 
     private static void Combine(IntPtr region, IReadOnlyCollection<ScreenRect> rects, int mode, ScreenRect area)
     {
@@ -584,6 +716,30 @@ public sealed class RegionOverlay : OverlayWindow
     [DllImport("gdi32.dll")]
     private static extern IntPtr CreateSolidBrush(uint color);
 
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool InvalidateRect(IntPtr window, ref NativeRect rect, [MarshalAs(UnmanagedType.Bool)] bool erase);
+
+    [DllImport("gdi32.dll")]
+    private static extern IntPtr CreateCompatibleDC(IntPtr dc);
+
+    [DllImport("gdi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DeleteDC(IntPtr dc);
+
+    [DllImport("gdi32.dll")]
+    private static extern IntPtr CreateDIBSection(IntPtr dc, ref BitmapHeader header, uint usage, out IntPtr bits, IntPtr section, uint offset);
+
+    [DllImport("gdi32.dll")]
+    private static extern IntPtr SelectObject(IntPtr dc, IntPtr handle);
+
+    [DllImport("gdi32.dll")]
+    private static extern int SetStretchBltMode(IntPtr dc, int mode);
+
+    [DllImport("gdi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool StretchBlt(IntPtr target, int x, int y, int width, int height, IntPtr source, int sourceX, int sourceY, int sourceWidth, int sourceHeight, uint operation);
+
     [DllImport("gdi32.dll")]
     private static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
 
@@ -595,12 +751,99 @@ public sealed class RegionOverlay : OverlayWindow
     private static extern bool DeleteObject(IntPtr handle);
 
     [StructLayout(LayoutKind.Sequential)]
+    private struct BitmapHeader
+    {
+        public uint Size;
+        public int Width;
+        public int Height;
+        public ushort Planes;
+        public ushort BitCount;
+        public uint Compression;
+        public uint ImageSize;
+        public int ResolutionX;
+        public int ResolutionY;
+        public uint ColorsUsed;
+        public uint ColorsImportant;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
     private struct NativeRect
     {
         public int Left;
         public int Top;
         public int Right;
         public int Bottom;
+    }
+}
+
+/// <summary>
+/// Размытие всего рабочего стола силами самой Windows: система размывает всё, что лежит под окном, поэтому экран
+/// не снимается и картинка остаётся живой. Сила — прозрачность окна: сквозь размытое немного видно чёткое.
+/// </summary>
+public sealed class BlurOverlay : OverlayWindow
+{
+    private const uint AlphaFlag = 0x00000002;
+    private const uint NoZOrder = 0x0004;
+    private const uint NoActivateFlag = 0x0010;
+    private const int AccentPolicyAttribute = 19;
+    private const int BlurBehind = 3;
+
+    internal BlurOverlay(OverlayThread owner, byte strength)
+        : base(owner, clickThrough: true)
+    {
+        SetLayeredWindowAttributes(Handle, 0, strength, AlphaFlag);
+        var policy = new AccentPolicy { State = BlurBehind };
+        var data = new CompositionData
+        {
+            Attribute = AccentPolicyAttribute,
+            Data = Marshal.AllocHGlobal(Marshal.SizeOf<AccentPolicy>()),
+            Size = Marshal.SizeOf<AccentPolicy>(),
+        };
+        try
+        {
+            Marshal.StructureToPtr(policy, data.Data, false);
+            if (SetWindowCompositionAttribute(Handle, ref data) == 0)
+            {
+                throw new InvalidOperationException("Windows не поддерживает размытие");
+            }
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(data.Data);
+        }
+    }
+
+    private protected override bool CoversApp => true;
+
+    /// <summary>Показывает размытие на <paramref name="area"/> в пикселях экрана.</summary>
+    public void Show(ScreenRect area)
+    {
+        SetWindowPos(Handle, IntPtr.Zero, area.Left, area.Top, area.Width, area.Height, NoZOrder | NoActivateFlag);
+        SetVisible(true);
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetLayeredWindowAttributes(IntPtr window, uint key, byte alpha, uint flags);
+
+    [DllImport("user32.dll")]
+    private static extern int SetWindowCompositionAttribute(IntPtr window, ref CompositionData data);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct AccentPolicy
+    {
+        public int State;
+        public int Flags;
+        public uint Color;
+        public int Animation;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CompositionData
+    {
+        public int Attribute;
+        public IntPtr Data;
+        public int Size;
     }
 }
 

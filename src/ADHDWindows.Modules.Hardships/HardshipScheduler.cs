@@ -20,6 +20,9 @@ public sealed class HardshipScheduler : IDisposable
 {
     public const string BonusSource = "hardship";
 
+    /// <summary>Начало причины траты на пропуск, дальше код усложнения.</summary>
+    public const string SkipReasonPrefix = "hardship:skip:";
+
     public const string ModeSetting = "mode";
     public const string DisabledSetting = "disabled";
     public const string IntervalSetting = "interval";
@@ -68,6 +71,7 @@ public sealed class HardshipScheduler : IDisposable
     private DateTimeOffset _endsAt;
     private string? _lastId;
     private IReadOnlyList<UpgradeLevel> _owned = [];
+    private bool _skipping;
     private string? _blocked;
     private string? _hudText;
     private bool _hudPublished;
@@ -195,6 +199,12 @@ public sealed class HardshipScheduler : IDisposable
                 actions.Add(PublishStatus);
             }
 
+            if (_skipping)
+            {
+                // Монетки за пропуск уже списываются: усложнение снимет он.
+                return;
+            }
+
             if (_active is { } active)
             {
                 if (blocked is not null)
@@ -244,7 +254,7 @@ public sealed class HardshipScheduler : IDisposable
                         _warned = chosen;
                         var delay = TimeSpan.FromSeconds(_rules.WarningSeconds + (double)UpgradeEffects.Total(_owned, WarningEffect, "seconds"));
                         _startsAt = now + delay;
-                        actions.Add(() => _events.Publish(new HardshipWarned(chosen, delay)));
+                        actions.Add(() => _events.Publish(new HardshipWarned(chosen, delay, _rules.For(chosen.Level).Skip)));
                     }
 
                     actions.Add(PublishStatus);
@@ -293,6 +303,55 @@ public sealed class HardshipScheduler : IDisposable
         Launch(chosen, now);
         PublishHud(now);
         return Active?.Id == chosen.Id;
+    }
+
+    /// <summary>
+    /// Пропускает за монетки работающее или объявленное усложнение. Возвращает false, если пропускать нечего
+    /// или монеток не хватает.
+    /// </summary>
+    public bool Skip()
+    {
+        HardshipInfo? target;
+        lock (_lock)
+        {
+            target = _active ?? _warned;
+            if (target is null || _skipping)
+            {
+                return false;
+            }
+
+            _skipping = true;
+        }
+
+        var price = _rules.For(target.Level).Skip;
+        var paid = false;
+        try
+        {
+            // Списание рассылает события, поэтому идёт вне замка.
+            paid = _economy.TrySpend(price, SkipReasonPrefix + target.Id);
+            if (paid)
+            {
+                Cancel();
+            }
+        }
+        finally
+        {
+            lock (_lock)
+            {
+                _skipping = false;
+            }
+        }
+
+        if (!paid)
+        {
+            _events.Publish(new HardshipSkipDenied(target, price, _economy.Balance));
+            return false;
+        }
+
+        _log.Info($"Усложнение пропущено за {price}: {target.Id}");
+        _events.Publish(new StatCounted("hardships.skipped"));
+        _events.Publish(new HardshipSkipped(target, price));
+        return true;
     }
 
     /// <summary>Снимает работающее усложнение без бонуса или отменяет предупреждение.</summary>
@@ -446,7 +505,8 @@ public sealed class HardshipScheduler : IDisposable
                 _active is null ? null : _endsAt,
                 _mode == HardshipMode.Off ? null : _warned is null ? _next : _startsAt,
                 _quietUntil,
-                _blocked);
+                _blocked,
+                (_active ?? _warned) is { } skippable ? _rules.For(skippable.Level).Skip : null);
         }
 
         _events.Publish(status);

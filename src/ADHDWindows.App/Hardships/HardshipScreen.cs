@@ -37,8 +37,18 @@ internal sealed class HardshipScreen : IDisposable
             events.Subscribe<HardshipWarned>(warned => Notify(
                 ToastKind.Danger,
                 _texts.Get("hardships.warned.title", Title(warned.Hardship), (int)Math.Ceiling(warned.Delay.TotalSeconds)),
-                _texts.Get($"hardships.{warned.Hardship.Id}.text"),
+                _texts.Get($"hardships.{warned.Hardship.Id}.text") + SkipHint(warned.SkipPrice),
                 "warning")),
+            events.Subscribe<HardshipSkipped>(skipped => Notify(
+                ToastKind.Info,
+                _texts.Get("hardships.skipped.title"),
+                _texts.Get("hardships.skipped.text", Title(skipped.Hardship), CoinFormat.Short(skipped.Price)),
+                "coin")),
+            events.Subscribe<HardshipSkipDenied>(denied => Notify(
+                ToastKind.Danger,
+                _texts.Get("hardships.skipDenied.title"),
+                _texts.Get("hardships.skipDenied.text", CoinFormat.Short(denied.Price), CoinFormat.Short(denied.Balance)),
+                "coin")),
             events.Subscribe<HardshipShielded>(shielded => Notify(
                 ToastKind.Reward,
                 _texts.Get("hardships.shielded.title"),
@@ -63,6 +73,12 @@ internal sealed class HardshipScreen : IDisposable
     }
 
     public HardshipStatus? Latest => _latest;
+
+    /// <summary>Сочетание клавиш для пропуска, если оно подключено: в лабиринте и снегу до меню не добраться.</summary>
+    public string? SkipHotkey { get; set; }
+
+    /// <summary>Пропускает текущее усложнение за монетки. Модуль отвечает не в потоке интерфейса.</summary>
+    public void Skip() => Task.Run(() => _events.Publish(new HardshipSkipRequested()));
 
     /// <summary>Спрашивает состояние. Модуль отвечает сразу, в этом же потоке.</summary>
     public void Request() => _events.Publish(new HardshipStatusRequested());
@@ -118,7 +134,14 @@ internal sealed class HardshipScreen : IDisposable
 
         menu.DropDownItems.Add(list);
 
-        if (status.Active is not null)
+        if (status.SkipPrice is { } price)
+        {
+            var skip = new ToolStripMenuItem(_texts.Get("hardships.menu.skip", CoinFormat.Short(price))) { ShortcutKeyDisplayString = SkipHotkey };
+            skip.Click += (_, _) => Skip();
+            menu.DropDownItems.Add(skip);
+        }
+
+        if (_developerMode && status.Active is not null)
         {
             menu.DropDownItems.Add(_texts.Get("hardships.menu.cancel"), null, (_, _) => _events.Publish(new HardshipCancelRequested()));
         }
@@ -156,6 +179,9 @@ internal sealed class HardshipScreen : IDisposable
             ? $"{_texts.Get("hardships.menu.next", next.ToLocalTime().ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture))} · {multiplier}"
             : multiplier;
     }
+
+    private string SkipHint(long price) =>
+        price > 0 && SkipHotkey is { } hotkey ? " " + _texts.Get("hardships.warned.skip", hotkey, CoinFormat.Short(price)) : string.Empty;
 
     private string Title(HardshipInfo info) => _texts.Get($"hardships.{info.Id}.title");
 

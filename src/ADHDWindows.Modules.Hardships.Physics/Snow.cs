@@ -9,6 +9,7 @@ namespace ADHDWindows.Modules.Hardships.Physics;
 public sealed class SnowField
 {
     private readonly bool[] _snow;
+    private ScreenRect? _cleared;
 
     public SnowField(ScreenRect area, int cell)
     {
@@ -35,6 +36,14 @@ public sealed class SnowField
 
     /// <summary>Растёт при каждом изменении: окно перерисовывается, только когда снег поменялся.</summary>
     public int Version { get; private set; }
+
+    /// <summary>Место, расчищенное после прошлого вызова, в пикселях экрана; null — ничего не менялось.</summary>
+    public ScreenRect? TakeCleared()
+    {
+        var cleared = _cleared;
+        _cleared = null;
+        return cleared;
+    }
 
     /// <summary>Есть ли снег в точке. Вне сугроба снега нет.</summary>
     public bool IsSnow(double x, double y)
@@ -100,6 +109,31 @@ public sealed class SnowField
         }
 
         return to;
+    }
+
+    /// <summary>
+    /// То же в целых пикселях экрана: проверяется каждый пиксель пути, и ответ никогда не лежит в снегу.
+    /// </summary>
+    public ScreenPoint Reach(ScreenPoint from, ScreenPoint to)
+    {
+        long dx = to.X - from.X;
+        long dy = to.Y - from.Y;
+        var steps = Math.Max(Math.Abs(dx), Math.Abs(dy));
+        var last = from;
+        for (long i = 1; i <= steps; i++)
+        {
+            var point = new ScreenPoint(
+                from.X + (int)Math.Round(dx * i / (double)steps),
+                from.Y + (int)Math.Round(dy * i / (double)steps));
+            if (IsSnow(point))
+            {
+                return last;
+            }
+
+            last = point;
+        }
+
+        return last;
     }
 
     /// <summary>Прямоугольники снега для формы окна: полосы по строкам, одинаковые полосы соседних строк склеены.</summary>
@@ -176,6 +210,19 @@ public sealed class SnowField
         {
             SnowCells -= cleared;
             Version++;
+            var left = Area.Left + (firstColumn * Cell);
+            var top = Area.Top + (firstRow * Cell);
+            var right = Area.Left + ((lastColumn + 1) * Cell);
+            var bottom = Area.Top + ((lastRow + 1) * Cell);
+            if (_cleared is { } before)
+            {
+                left = Math.Min(left, before.Left);
+                top = Math.Min(top, before.Top);
+                right = Math.Max(right, before.Right);
+                bottom = Math.Max(bottom, before.Bottom);
+            }
+
+            _cleared = new ScreenRect(left, top, right - left, bottom - top);
         }
 
         return cleared;
@@ -197,7 +244,7 @@ public sealed class Shovel
     public const double MaxSpeed = 3500;
     public const double MaxSpin = 25;
 
-    /// <summary>Сколько скорости забирает каждая расчищенная клетка: в снегу лопата вязнет.</summary>
+    /// <summary>Сколько скорости забирает расчищенный снег площадью 8×8 пикселей: в снегу лопата вязнет.</summary>
     public const double SnowDrag = 0.006;
 
     /// <summary>Запас вокруг ручки, чтобы её было легко взять.</summary>
@@ -309,7 +356,7 @@ public sealed class Shovel
                 var hit = snow.ClearBox(BladeCenter, Vec.FromAngle(Angle), BladeLength / 2, BladeWidth / 2);
                 if (hit > 0 && _grip is null)
                 {
-                    var keep = Math.Max(0, 1 - (hit * SnowDrag));
+                    var keep = Math.Max(0, 1 - (hit * SnowDrag * snow.Cell * snow.Cell / 64));
                     Velocity *= keep;
                     Spin *= keep;
                 }

@@ -67,9 +67,11 @@ public sealed class HardshipsModule : IModule
         context.Events.Subscribe<HardshipModeRequested>(request => scheduler.SetMode(request.Mode));
         context.Events.Subscribe<HardshipToggleRequested>(request => scheduler.SetEnabled(request.Id, request.Enabled));
         context.Events.Subscribe<HardshipQuietRequested>(request => scheduler.SetQuiet(request.Duration));
-        context.Events.Subscribe<HardshipCancelRequested>(_ => scheduler.Cancel());
+        context.Events.Subscribe<HardshipSkipRequested>(_ => scheduler.Skip());
         if (context.DeveloperMode)
         {
+            // Бесплатно снять усложнение можно только при разработке: игрок пропускает его за монетки.
+            context.Events.Subscribe<HardshipCancelRequested>(_ => scheduler.Cancel());
             context.Events.Subscribe<HardshipTestRequested>(request => scheduler.Test(request.Id, CheckSafety()));
         }
 

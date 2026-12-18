@@ -152,6 +152,37 @@ public sealed class FogHardship() : RegionHardship(0xA89FC4, 242)
     }
 }
 
+/// <summary>Без очков: весь экран, вместе с HUD, немного размыт, как при плохом зрении. Кликам это не мешает.</summary>
+public sealed class NoGlassesHardship : OverlayHardship
+{
+    /// <summary>Сила размытия: крупное узнаётся, мелкий текст приходится разбирать.</summary>
+    public const byte Strength = 232;
+
+    private BlurOverlay? _blur;
+    private ScreenRect _shown;
+
+    public override HardshipInfo Info { get; } = new("noGlasses", HardshipLevel.Medium, HardshipResources.Screen);
+
+    protected override void Create()
+    {
+        _shown = default;
+        _blur = Overlay.CreateBlur(Strength);
+    }
+
+    protected override void Tick(double seconds)
+    {
+        // Монитор могли подключить или отключить.
+        var area = RegionOverlay.VirtualScreen();
+        if (area != _shown)
+        {
+            _shown = area;
+            _blur?.Show(area);
+        }
+    }
+
+    protected override void Finish() => _blur = null;
+}
+
 /// <summary>Темнота: видно только маленький круг вокруг курсора.</summary>
 public sealed class DarknessHardship() : RegionHardship(0x14121F, 250)
 {

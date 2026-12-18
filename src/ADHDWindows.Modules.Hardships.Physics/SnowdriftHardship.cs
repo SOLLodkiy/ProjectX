@@ -7,17 +7,20 @@ using ADHDWindows.Platform;
 namespace ADHDWindows.Modules.Hardships.Physics;
 
 /// <summary>
-/// Сугроб с лопатой: снег засыпает все мониторы, кроме круга вокруг курсора. Курсор не заходит в снег, а клики,
-/// упёршиеся в снег, не доходят до программ и не приносят монеток. Рядом лежит лопата: её берут зажатой левой
+/// Сугроб с лопатой: непрозрачный снег засыпает все мониторы, кроме места вокруг курсора. Курсор не заходит в снег,
+/// даже если его переставила программа, а клики в снег не доходят до программ и не приносят монеток. Рядом лежит лопата: её берут зажатой левой
 /// кнопкой за ручку, водят и бросают, и штык расчищает снег.
 /// </summary>
 public sealed class SnowdriftHardship : OverlayHardship
 {
-    public const int BaseCell = 8;
+    public const int Cell = 4;
     public const double BaseRadius = 120;
     public const double BaseShovel = 120;
     public const uint SnowColor = 0xF4F8FF;
-    public const byte SnowAlpha = 246;
+
+    /// <summary>Снег непрозрачный: под ним ничего не видно.</summary>
+    public const byte SnowAlpha = 255;
+
     public const int ArtScale = 2;
 
     private const int LeftDown = 0x0201;
@@ -25,10 +28,15 @@ public sealed class SnowdriftHardship : OverlayHardship
 
     private readonly Lock _lock = new();
     private readonly HashSet<int> _swallowedUps = [];
+    private readonly List<ScreenRect> _chunks = [];
     private SnowField? _snow;
     private Shovel? _shovel;
     private MouseMoveFilter? _filter;
+    private CursorCage? _cage;
+    private SnowArt? _art;
+    private SnowSpray? _spray;
     private RegionOverlay? _snowWindow;
+    private RegionOverlay? _sprayWindow;
     private SpriteOverlay? _shovelSprite;
     private ScreenRect _area;
     private int _shownVersion = -1;
@@ -76,15 +84,33 @@ public sealed class SnowdriftHardship : OverlayHardship
         }
     }
 
+    /// <summary>Возвращать ли курсор из снега каждый кадр. Проверки выключают, чтобы кликнуть в снег.</summary>
+    internal bool HoldCursor { get; set; } = true;
+
+    /// <summary>Картинка снега, для проверок.</summary>
+    internal SnowArt? Art => _art;
+
     protected override void Begin()
     {
-        var spread = new Spread(new Random());
+        var random = new Random();
+        var spread = new Spread(random);
         var cursor = Vec.From(CursorControl.Position());
         lock (_lock)
         {
             _area = PhysicsArea.All();
-            _snow = new SnowField(_area, spread.Vary(BaseCell));
-            _snow.ClearCircle(cursor, spread.Vary(BaseRadius));
+            _snow = new SnowField(_area, Cell);
+            var radius = spread.Vary(BaseRadius);
+            _snow.ClearCircle(cursor, radius * 0.94);
+
+            // Неровный край: ровный круг не похож на протаявший снег.
+            for (var angle = 0.0; angle < Math.PI * 2; angle += 0.35)
+            {
+                _snow.ClearCircle(cursor + (Vec.FromAngle(angle) * (radius * 0.86)), 12 + (random.NextDouble() * 16));
+            }
+
+            _cage = new CursorCage(_snow.IsSnow, (from, to) => _snow.Reach(from, to), cursor.ToPoint());
+            _art = new SnowArt(_snow, random);
+            _spray = new SnowSpray(random);
             var length = spread.Vary(BaseShovel);
             _shovel = new Shovel(
                 PhysicsArea.Clamp(_area, cursor + new Vec(-length / 10, length * 0.45)),
@@ -116,12 +142,16 @@ public sealed class SnowdriftHardship : OverlayHardship
     protected override void Create()
     {
         _snowWindow = Overlay.CreateRegion(SnowColor, SnowAlpha);
+        _snowWindow.SetTexture(_art!.Width, _art.Height, SnowArt.Scale);
+        _snowWindow.Draw(_art.Pixels, new ScreenRect(0, 0, _art.Width, _art.Height));
+        _sprayWindow = Overlay.CreateRegion(SnowColor, SnowAlpha);
         _shovelSprite = Overlay.CreateSprite(null);
     }
 
     protected override void Tick(double seconds)
     {
         List<ScreenRect>? shape = null;
+        ScreenRect? redrawn = null;
         Shovel shovel;
         lock (_lock)
         {
@@ -130,7 +160,23 @@ public sealed class SnowdriftHardship : OverlayHardship
                 return;
             }
 
-            _cleared += _shovel.Step(seconds, Vec.From(CursorControl.Position()), _snow, _area);
+            if (HoldCursor && _cage?.Check(CursorControl.Position()) is { } back)
+            {
+                CursorControl.MoveTo(back);
+            }
+
+            var cleared = _shovel.Step(seconds, Vec.From(CursorControl.Position()), _snow, _area);
+            _cleared += cleared;
+            if (cleared > 0)
+            {
+                _spray?.Throw(_shovel.BladeCenter, _shovel.Velocity, cleared);
+            }
+
+            if (_snow.TakeCleared() is { } place)
+            {
+                redrawn = _art?.Update(place);
+            }
+
             if (_snow.Version != _shownVersion)
             {
                 _shownVersion = _snow.Version;
@@ -140,10 +186,19 @@ public sealed class SnowdriftHardship : OverlayHardship
             shovel = _shovel;
         }
 
+        if (redrawn is { } part)
+        {
+            _snowWindow?.Draw(_art!.Pixels, part);
+        }
+
         if (shape is not null)
         {
             _snowWindow?.SetShape(shape);
         }
+
+        _chunks.Clear();
+        _spray?.Step(seconds, _chunks);
+        _sprayWindow?.SetShape(_chunks);
 
         var (picture, origin) = ShovelArt.Render(shovel, ArtScale);
         _shovelSprite?.Show(picture.Pixels, picture.Width, picture.Height, ArtScale, origin);
@@ -156,9 +211,13 @@ public sealed class SnowdriftHardship : OverlayHardship
             Context.Log.Info($"Сугроб: расчищено клеток {_cleared}, кликов в снег {_blockedClicks}");
             _snow = null;
             _shovel = null;
+            _cage = null;
         }
 
+        _art = null;
+        _spray = null;
         _snowWindow = null;
+        _sprayWindow = null;
         _shovelSprite = null;
     }
 
@@ -167,24 +226,7 @@ public sealed class SnowdriftHardship : OverlayHardship
     {
         lock (_lock)
         {
-            if (_snow is null || !_snow.IsSnow(target) && _snow.Reach(Vec.From(current), Vec.From(target)) == Vec.From(target))
-            {
-                return null;
-            }
-
-            // Курсор, оказавшийся в снегу (его поставила программа), может из него выйти.
-            if (_snow.IsSnow(current))
-            {
-                return null;
-            }
-
-            // Курсор упирается в снег и скользит вдоль стенки по свободной оси.
-            var from = Vec.From(current);
-            var direct = _snow.Reach(from, Vec.From(target));
-            var alongX = _snow.Reach(from, new Vec(target.X, current.Y));
-            var alongY = _snow.Reach(from, new Vec(current.X, target.Y));
-            var best = new[] { direct, alongX, alongY }.MaxBy(point => (point - from).Length);
-            return best.ToPoint();
+            return _cage?.Move(current, target);
         }
     }
 

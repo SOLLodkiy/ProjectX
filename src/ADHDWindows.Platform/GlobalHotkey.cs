@@ -19,6 +19,8 @@ public sealed class GlobalHotkey(Hotkey hotkey, Action onPressed, ILog log) : ID
     private uint _threadId;
     private bool _stopped;
 
+    public Hotkey Hotkey { get; } = hotkey;
+
     /// <summary>Возвращает false, если сочетание занято другой программой.</summary>
     public bool Start()
     {
@@ -68,9 +70,9 @@ public sealed class GlobalHotkey(Hotkey hotkey, Action onPressed, ILog log) : ID
         _threadId = NativeMessages.GetCurrentThreadId();
         NativeMessages.EnsureQueue();
 
-        if (!RegisterHotKey(IntPtr.Zero, Id, (uint)hotkey.Modifiers | NoRepeat, (uint)hotkey.VirtualKey))
+        if (!RegisterHotKey(IntPtr.Zero, Id, (uint)Hotkey.Modifiers | NoRepeat, (uint)Hotkey.VirtualKey))
         {
-            log.Error($"Не удалось зарегистрировать {hotkey}", new Win32Exception(Marshal.GetLastWin32Error()));
+            log.Error($"Не удалось зарегистрировать {Hotkey}", new Win32Exception(Marshal.GetLastWin32Error()));
             report(false);
             ready.Set();
             return;
@@ -78,7 +80,7 @@ public sealed class GlobalHotkey(Hotkey hotkey, Action onPressed, ILog log) : ID
 
         report(true);
         ready.Set();
-        log.Info($"Горячая клавиша зарегистрирована: {hotkey}");
+        log.Info($"Горячая клавиша зарегистрирована: {Hotkey}");
 
         while (NativeMessages.GetMessageW(out var message, IntPtr.Zero, 0, 0) > 0)
         {

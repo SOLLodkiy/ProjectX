@@ -12,6 +12,7 @@ using ADHDWindows.Core.Storage;
 using ADHDWindows.Modules.Hardships.Basic;
 using ADHDWindows.Modules.Hardships.Keyboard;
 using ADHDWindows.Modules.Hardships.Physics;
+using ADHDWindows.Modules.Hardships.Screen;
 using ADHDWindows.Modules.Hardships.Sounds;
 using ADHDWindows.Platform;
 
@@ -57,6 +58,117 @@ public sealed class UserHardshipPartsTests
         var version = snow.Version;
         Assert.Equal(0, snow.ClearCircle(new Vec(500, 300), 50));
         Assert.Equal(version, snow.Version);
+    }
+
+    /// <summary>Мониторы разного размера со сдвигом, как у настоящего рабочего стола, и монитор снизу.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Every_place_of_the_maze_is_reachable_on_all_monitors(int seed)
+    {
+        ScreenRect[] screens = [new(0, 0, 1920, 1080), new(1920, 174, 1600, 900), new(400, 1080, 1280, 720)];
+        var maze = new Maze(screens, 96, 6, new Random(seed));
+
+        // Заливка от одной точки обходит все свободные пиксели всех мониторов.
+        const int width = 3520;
+        const int height = 1800;
+        var seen = new bool[width * height];
+        var queue = new Queue<ScreenPoint>();
+        Visit(new ScreenPoint(40, 40));
+        while (queue.TryDequeue(out var point))
+        {
+            Visit(new ScreenPoint(point.X + 1, point.Y));
+            Visit(new ScreenPoint(point.X - 1, point.Y));
+            Visit(new ScreenPoint(point.X, point.Y + 1));
+            Visit(new ScreenPoint(point.X, point.Y - 1));
+        }
+
+        var missed = 0;
+        foreach (var screen in screens)
+        {
+            for (var y = screen.Top; y < screen.Bottom; y++)
+            {
+                for (var x = screen.Left; x < screen.Right; x++)
+                {
+                    missed += seen[(y * width) + x] || maze.IsWall(new ScreenPoint(x, y)) ? 0 : 1;
+                }
+            }
+        }
+
+        Assert.Equal(0, missed);
+        Assert.True(maze.Walls.Count > 150, $"стен {maze.Walls.Count}");
+
+        // Другой запуск — другой лабиринт.
+        Assert.NotEqual(maze.Lines, new Maze(screens, 96, 6, new Random(seed + 100)).Lines);
+
+        void Visit(ScreenPoint point)
+        {
+            if (screens.Any(screen => screen.Contains(point)) && !maze.IsWall(point) && !seen[(point.Y * width) + point.X])
+            {
+                seen[(point.Y * width) + point.X] = true;
+                queue.Enqueue(point);
+            }
+        }
+    }
+
+    [Fact]
+    public void No_mouse_movement_gets_through_a_maze_wall()
+    {
+        var maze = new Maze([new(0, 0, 1600, 900)], 96, 6, new Random(5));
+        var random = new Random(6);
+        var cursor = maze.Free(new ScreenPoint(800, 450));
+        var cage = new CursorCage(maze.IsWall, maze.Reach, cursor);
+        for (var i = 0; i < 5_000; i++)
+        {
+            // Движения любой скорости, иногда курсор ещё и переставляет программа.
+            var speed = random.Next(1, 900);
+            var current = i % 50 == 0 ? new ScreenPoint(random.Next(1600), random.Next(900)) : cursor;
+            var target = new ScreenPoint(
+                Math.Clamp(current.X + random.Next(-speed, speed + 1), 0, 1599),
+                Math.Clamp(current.Y + random.Next(-speed, speed + 1), 0, 899));
+            var before = cage.Safe;
+            var next = cage.Move(current, target) ?? target;
+            Assert.False(maze.IsWall(next));
+
+            // Путь — прямая до стены и скольжение вдоль неё. Оба отрезка не пересекают ни одной стены.
+            var moved = new ScreenPoint(target.X + before.X - current.X, target.Y + before.Y - current.Y);
+            var allowed = !maze.IsWall(current) && maze.Reach(before, current) == current;
+            var from = allowed ? current : before;
+            var stop = maze.Reach(from, allowed ? target : moved);
+            Assert.True(next.X == stop.X || next.Y == stop.Y, $"{before} -> {next}");
+            Assert.DoesNotContain(maze.Walls, wall => Crosses(wall, from, stop) || Crosses(wall, stop, next));
+            cursor = next;
+        }
+
+        // Отрезок против прямоугольника, сжатого на полпикселя: соседний со стеной пиксель стеной не считается.
+        static bool Crosses(ScreenRect wall, ScreenPoint from, ScreenPoint to)
+        {
+            var (enter, exit) = (0.0, 1.0);
+            foreach (var (start, delta, low, high) in new[]
+            {
+                ((double)from.X, (double)to.X - from.X, wall.Left + 0.5, wall.Right - 1.5),
+                ((double)from.Y, (double)to.Y - from.Y, wall.Top + 0.5, wall.Bottom - 1.5),
+            })
+            {
+                if (delta == 0)
+                {
+                    if (start < low || start > high)
+                    {
+                        return false;
+                    }
+
+                    continue;
+                }
+
+                var first = (low - start) / delta;
+                var second = (high - start) / delta;
+                enter = Math.Max(enter, Math.Min(first, second));
+                exit = Math.Min(exit, Math.Max(first, second));
+            }
+
+            return enter <= exit;
+        }
     }
 
     [Fact]
@@ -644,7 +756,18 @@ public sealed class UserHardshipLiveTests : IDisposable
             Assert.False(snow.IsSnow(stop.Value));
             Assert.Null(snowdrift.Confine(center, freeSpot));
 
+            // Курсор, который поставила в снег программа, возвращается, а попытка идти дальше по снегу не пускает.
+            CursorControl.MoveTo(snowSpot);
+            UserHardshipPartsTests.WaitUntil(() => !snow.IsSnow(CursorControl.Position()), "курсор возвращён из снега");
+            var deeper = snowdrift.Confine(snowSpot, new ScreenPoint(snowSpot.X + 40, snowSpot.Y));
+            Assert.NotNull(deeper);
+            Assert.False(snow.IsSnow(deeper.Value));
+
+            // Снег непрозрачный: вместо мишени под ним видны только оттенки снега.
+            Assert.All(snowdrift.Art!.Pixels, pixel => Assert.Equal(0xFFu, pixel >> 24));
+
             // Клик в снег: ни мишень, ни подсчёт кликов его не видят.
+            snowdrift.HoldCursor = false;
             CursorControl.MoveTo(snowSpot);
             ClickLeft();
             Thread.Sleep(300);
@@ -658,6 +781,7 @@ public sealed class UserHardshipLiveTests : IDisposable
 
             // Клик в свободном круге проходит.
             CursorControl.MoveTo(freeSpot);
+            snowdrift.HoldCursor = true;
             ClickLeft();
             UserHardshipPartsTests.WaitUntil(() => Count(clicks) >= 2, "клик в свободном месте");
             UserHardshipPartsTests.WaitUntil(() => Volatile.Read(ref hits) == 1, "мишень в свободном месте");
@@ -698,6 +822,74 @@ public sealed class UserHardshipLiveTests : IDisposable
         CursorControl.MoveTo(snowSpot);
         ClickLeft();
         UserHardshipPartsTests.WaitUntil(() => Volatile.Read(ref hits) == 2, "клик после снятия");
+        Assert.Empty(_log.Errors);
+    }
+
+    [Fact]
+    public void No_glasses_covers_the_whole_screen_lets_clicks_through_and_vanishes()
+    {
+        var area = TestScreen.Find()?.Bounds ?? new ScreenRect(0, 0, 1280, 720);
+        using var overlay = new OverlayThread("Target", _ => { }, _ => { });
+        var hits = 0;
+        var spot = new ScreenPoint(area.Left + 200, area.Top + 200);
+        var target = overlay.CreateSprite((_, _) => Interlocked.Increment(ref hits));
+        overlay.Invoke(() => target.Show(Enumerable.Repeat(0xFF2B2647u, 8 * 8).ToArray(), 8, 8, 4, new ScreenPoint(spot.X - 16, spot.Y - 16)));
+        using var harness = new HardshipHarness(_temp, _log, new NoGlassesHardship());
+        harness.Bus.Publish(new HardshipStartRequested("noGlasses"));
+        try
+        {
+            UserHardshipPartsTests.WaitUntil(() => HardshipCatalogTests.OverlayWindowCount() == 2, "размытие");
+            CursorControl.MoveTo(spot);
+            ClickLeft();
+            UserHardshipPartsTests.WaitUntil(() => Volatile.Read(ref hits) == 1, "клик сквозь размытие");
+        }
+        finally
+        {
+            harness.Bus.Publish(new HardshipStopRequested("noGlasses"));
+        }
+
+        Assert.Equal(1, HardshipCatalogTests.OverlayWindowCount());
+        Assert.Empty(_log.Errors);
+    }
+
+    [Fact]
+    public void Maze_holds_the_cursor_even_when_a_program_moves_it_and_frees_it_at_the_end()
+    {
+        var area = TestScreen.Find()?.Bounds ?? new ScreenRect(0, 0, 1280, 720);
+        var center = new ScreenPoint(area.Left + (area.Width / 2), area.Top + (area.Height / 2));
+        CursorControl.MoveTo(center);
+        var hardship = new MazeHardship();
+        using var harness = new HardshipHarness(_temp, _log, hardship);
+        harness.Bus.Publish(new HardshipStartRequested("maze"));
+        try
+        {
+            UserHardshipPartsTests.WaitUntil(() => HardshipCatalogTests.OverlayWindowCount() == 2, "стены");
+            var maze = hardship.Maze!;
+            var start = CursorControl.Position();
+            Assert.False(maze.IsWall(start));
+
+            // Программа ставит курсор в дальний угол, за стены: он возвращается.
+            var far = maze.Free(new ScreenPoint(area.Left + 30, area.Top + 30));
+            Assert.NotEqual(far, maze.Reach(start, far));
+            CursorControl.MoveTo(far);
+            UserHardshipPartsTests.WaitUntil(() => CursorControl.Position() == start, "курсор возвращён");
+
+            // Рывок мышью упирается в стену.
+            var stop = hardship.Confine(start, far);
+            Assert.NotNull(stop);
+            Assert.False(maze.IsWall(stop.Value));
+            Assert.NotEqual(far, stop.Value);
+        }
+        finally
+        {
+            harness.Bus.Publish(new HardshipStopRequested("maze"));
+        }
+
+        Assert.Equal(0, HardshipCatalogTests.OverlayWindowCount());
+        var corner = new ScreenPoint(area.Left + 30, area.Top + 30);
+        CursorControl.MoveTo(corner);
+        Thread.Sleep(100);
+        Assert.Equal(corner, CursorControl.Position());
         Assert.Empty(_log.Errors);
     }
 

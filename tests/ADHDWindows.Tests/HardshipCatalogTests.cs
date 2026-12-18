@@ -382,7 +382,7 @@ public sealed class HardshipCatalogTests : IDisposable
         {
             Assert.NotNull(status);
             var catalog = status.Hardships.Select(entry => entry.Hardship).ToList();
-            Assert.Equal(39, catalog.Count);
+            Assert.Equal(41, catalog.Count);
             Assert.Equal(catalog.Count, catalog.Select(info => info.Id).Distinct().Count());
             Assert.All(catalog, info =>
             {

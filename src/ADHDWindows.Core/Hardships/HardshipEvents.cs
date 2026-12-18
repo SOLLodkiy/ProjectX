@@ -75,8 +75,17 @@ public sealed record HardshipStopRequested(string Id);
 /// <summary>Модуль не смог включить усложнение: планировщик снимает его без бонуса и выбирает другое позже.</summary>
 public sealed record HardshipFailed(string Id, string Reason);
 
-/// <summary>Через <paramref name="Delay"/> начнётся усложнение.</summary>
-public sealed record HardshipWarned(HardshipInfo Hardship, TimeSpan Delay);
+/// <summary>Через <paramref name="Delay"/> начнётся усложнение. <paramref name="SkipPrice"/> — сколько стоит его пропустить.</summary>
+public sealed record HardshipWarned(HardshipInfo Hardship, TimeSpan Delay, long SkipPrice = 0);
+
+/// <summary>Игрок просит пропустить за монетки усложнение, которое работает или вот-вот начнётся.</summary>
+public sealed record HardshipSkipRequested;
+
+/// <summary>Усложнение пропущено за <paramref name="Price"/> монеток. Бонуса за него нет.</summary>
+public sealed record HardshipSkipped(HardshipInfo Hardship, long Price);
+
+/// <summary>На пропуск не хватает монеток.</summary>
+public sealed record HardshipSkipDenied(HardshipInfo Hardship, long Price, long Balance);
 
 /// <summary>Щит из магазина отразил усложнение: оно не начнётся. <paramref name="Ready"/> — когда щит зарядится снова.</summary>
 public sealed record HardshipShielded(HardshipInfo Hardship, DateTimeOffset Ready);
@@ -111,6 +120,7 @@ public sealed record HardshipEntry(HardshipInfo Hardship, bool Enabled);
 /// <paramref name="Active"/> — работающее усложнение или null. <paramref name="Next"/> — когда планируется следующее.
 /// <paramref name="QuietUntil"/> — до какого времени включено «Не беспокоить» вручную.
 /// <paramref name="Blocked"/> — код причины, по которой сейчас усложнения не запускаются, или null.
+/// <paramref name="SkipPrice"/> — сколько монеток стоит пропустить работающее или объявленное усложнение, null — пропускать нечего.
 /// </summary>
 public sealed record HardshipStatus(
     HardshipMode Mode,
@@ -120,7 +130,8 @@ public sealed record HardshipStatus(
     DateTimeOffset? ActiveEnds,
     DateTimeOffset? Next,
     DateTimeOffset? QuietUntil,
-    string? Blocked);
+    string? Blocked,
+    long? SkipPrice = null);
 
 public sealed record HardshipStatusRequested;
 
