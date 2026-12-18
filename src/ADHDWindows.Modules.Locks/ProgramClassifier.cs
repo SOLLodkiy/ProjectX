@@ -4,7 +4,8 @@ using ADHDWindows.Modules.Locks.Games;
 namespace ADHDWindows.Modules.Locks;
 
 /// <summary>Решение о программе. <paramref name="Offer"/> равен null, если она бесплатна.</summary>
-public sealed record ProgramVerdict(LockOffer? Offer, string Reason);
+/// <param name="KeepRunning">До покупки только сворачивать, не замораживая: программу защищает античит.</param>
+public sealed record ProgramVerdict(LockOffer? Offer, string Reason, bool KeepRunning = false);
 
 /// <summary>Решает, бесплатна ли программа, и если нет, сколько стоит.</summary>
 /// <param name="ownFiles">Файлы самой программы.</param>
@@ -44,7 +45,7 @@ public sealed class ProgramClassifier(
         // Установщик и деинсталлятор из папки игры остаются бесплатными, как и любые другие.
         if (games?.Find(file.Path) is { } game && !IsInstaller(file))
         {
-            return new ProgramVerdict(games.Offer(game), "игра");
+            return new ProgramVerdict(games.Offer(game), "игра", games.IsGuarded(game));
         }
 
         if (catalog.Programs.FirstOrDefault(entry => Matches(entry.Match, file)) is { } program)

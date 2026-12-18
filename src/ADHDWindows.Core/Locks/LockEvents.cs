@@ -16,7 +16,8 @@ public enum LockKind
 public sealed record LockOffer(string Key, string Name, long Price, LockKind Kind);
 
 /// <summary>Изменился список заблокированного. Новые записи идут первыми.</summary>
-public sealed record LockOffersChanged(IReadOnlyList<LockOffer> Offers);
+/// <param name="ProcessIds">Процессы заблокированных программ. Другие механики не должны разворачивать их окна.</param>
+public sealed record LockOffersChanged(IReadOnlyList<LockOffer> Offers, IReadOnlyCollection<int>? ProcessIds = null);
 
 /// <summary>Нужно показать экран покупки.</summary>
 public sealed record LockScreenRequested(string Key);

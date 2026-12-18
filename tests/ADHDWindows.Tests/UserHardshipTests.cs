@@ -1058,6 +1058,9 @@ public sealed class UserHardshipLiveTests : IDisposable
     private static void ClickLeft()
     {
         mouse_event(0x0002, 0, 0, 0, IntPtr.Zero);
+        // Живой клик длится десятки миллисекунд. При мгновенном Windows с хуками мыши может
+        // применить отпускание раньше нажатия, и кнопка «залипнет» до следующего клика.
+        Thread.Sleep(30);
         mouse_event(0x0004, 0, 0, 0, IntPtr.Zero);
     }
 

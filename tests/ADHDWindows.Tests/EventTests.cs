@@ -475,6 +475,7 @@ public sealed class BoosterAndSaleTests : IDisposable
 /// Настоящие модули событий в режиме разработчика: каждое событие запускается вручную, игрок может его пройти,
 /// а после конца или снятия на экране ничего не остаётся.
 /// </summary>
+[Collection(nameof(EmergencyStopTests))]
 public sealed class EventModuleTests : IDisposable
 {
     private readonly TempDirectory _temp = new();
@@ -831,6 +832,9 @@ public sealed class EventModuleTests : IDisposable
         const uint leftDown = 0x0002;
         const uint leftUp = 0x0004;
         mouse_event(leftDown, 0, 0, 0, IntPtr.Zero);
+        // Живой клик длится десятки миллисекунд. При мгновенном Windows с хуками мыши может
+        // применить отпускание раньше нажатия, и кнопка «залипнет» до следующего клика.
+        Thread.Sleep(30);
         mouse_event(leftUp, 0, 0, 0, IntPtr.Zero);
     }
 

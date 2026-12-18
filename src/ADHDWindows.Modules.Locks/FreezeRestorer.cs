@@ -5,7 +5,11 @@ using ADHDWindows.Platform;
 namespace ADHDWindows.Modules.Locks;
 
 /// <summary>Что заморожено одной записью реестра изменений.</summary>
-public sealed record FreezeRecord(IReadOnlyList<ProcessStamp> Processes, IReadOnlyList<long> Windows)
+/// <param name="Running">Процессы, которые только свёрнуты и продолжают работать. В старых записях поля нет.</param>
+public sealed record FreezeRecord(
+    IReadOnlyList<ProcessStamp> Processes,
+    IReadOnlyList<long> Windows,
+    IReadOnlyList<ProcessStamp>? Running = null)
 {
     public string ToData() => JsonSerializer.Serialize(this);
 
@@ -31,10 +35,11 @@ public sealed class FreezeRestorer : ISystemRestorer
             ProcessControl.Thaw(stamp);
         }
 
+        var owners = record.Processes.Concat(record.Running ?? []).ToList();
         foreach (var value in record.Windows)
         {
             var window = new IntPtr(value);
-            if (record.Processes.Any(stamp => WindowControl.BelongsTo(window, stamp.Id)))
+            if (owners.Any(stamp => WindowControl.BelongsTo(window, stamp.Id)))
             {
                 WindowControl.RestoreWindow(window);
             }

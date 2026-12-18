@@ -12,6 +12,9 @@ public sealed class GameLibrary(IReadOnlyList<IGameSource> sources, GameCatalog 
     /// <summary>Как часто можно перечитывать библиотеки вне расписания, когда запущено неизвестное из папки библиотеки.</summary>
     private static readonly TimeSpan ForcedRefreshPause = TimeSpan.FromSeconds(5);
 
+    /// <summary>Папка античита лежит рядом с файлом игры, глубже искать незачем.</summary>
+    private const int AntiCheatDepth = 4;
+
     // Игра не может занимать такие папки целиком: тогда «игрой» стало бы всё внутри.
     private static readonly string[] ProtectedFolders =
     [
@@ -29,6 +32,7 @@ public sealed class GameLibrary(IReadOnlyList<IGameSource> sources, GameCatalog 
     ];
 
     private readonly Dictionary<string, long?> _sizes = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, bool> _guarded = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _known = [];
     private List<(string Folder, InstalledGame Game)> _folders = [];
     private List<(string Root, string Launcher)> _roots = [];
@@ -134,6 +138,48 @@ public sealed class GameLibrary(IReadOnlyList<IGameSource> sources, GameCatalog 
         var entry = catalog.Find(game);
         var price = catalog.PriceOf(game, entry is not null ? null : game.Size ?? SizeOf(game.Folder));
         return new LockOffer(game.Key, entry?.Name ?? game.Name, price, LockKind.Game);
+    }
+
+    /// <summary>
+    /// Игру защищает античит. Остановка её потоков со стороны похожа на вмешательство, поэтому такую игру
+    /// до покупки только сворачивают.
+    /// </summary>
+    public bool IsGuarded(InstalledGame game)
+    {
+        if (catalog.NoFreeze.Any(item => item.Matches(game)))
+        {
+            return true;
+        }
+
+        if (!_guarded.TryGetValue(game.Folder, out var guarded))
+        {
+            _guarded[game.Folder] = guarded = HasAntiCheat(game.Folder);
+        }
+
+        return guarded;
+    }
+
+    private bool HasAntiCheat(string folder)
+    {
+        try
+        {
+            var options = new EnumerationOptions
+            {
+                RecurseSubdirectories = true,
+                MaxRecursionDepth = AntiCheatDepth,
+                IgnoreInaccessible = true,
+                AttributesToSkip = FileAttributes.ReparsePoint,
+            };
+            return Directory.Exists(folder)
+                && Directory.EnumerateDirectories(folder, "*", options)
+                    .Any(path => catalog.AntiCheatFolders.Contains(Path.GetFileName(path), StringComparer.OrdinalIgnoreCase));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // Неизвестно — значит, безопаснее не замораживать.
+            log.Warn($"Не удалось проверить античит в {folder}: {exception.Message}");
+            return true;
+        }
     }
 
     private bool IsIgnored(string folder) =>

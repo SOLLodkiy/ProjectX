@@ -6,13 +6,18 @@ using ADHDWindows.Core.Safety;
 namespace ADHDWindows.Platform;
 
 /// <summary>Запускает сторожевой процесс и перезапускает его, если он завершился раньше программы.</summary>
-public sealed class WatchdogProcess(string executable, WatchdogArguments arguments, ILog log) : IDisposable
+/// <param name="onLost">Сторожа больше нет и не будет: программа должна сама слушать аварийную клавишу. Вызывается один раз.</param>
+public sealed class WatchdogProcess(string executable, WatchdogArguments arguments, ILog log, Action? onLost = null) : IDisposable
 {
     private const int MaxRestarts = 5;
+
+    /// <summary>Проработал столько — прошлые сбои забыты: за неделю работы пять случайных сбоев не должны лишать защиты.</summary>
+    private static readonly TimeSpan StableAfter = TimeSpan.FromMinutes(10);
 
     private readonly Lock _lock = new();
     private Process? _process;
     private int _restarts;
+    private long _launched;
     private bool _stopped;
 
     public bool Start()
@@ -62,28 +67,43 @@ public sealed class WatchdogProcess(string executable, WatchdogArguments argumen
 
         _process?.Dispose();
         _process = process;
+        _launched = Stopwatch.GetTimestamp();
         log.Info($"Сторожевой процесс запущен: {process.Id}");
         return true;
     }
 
     private void OnExited(object? sender, EventArgs e)
     {
+        if (!Restart(sender))
+        {
+            onLost?.Invoke();
+        }
+    }
+
+    /// <summary>False — сторож потерян.</summary>
+    private bool Restart(object? sender)
+    {
         lock (_lock)
         {
             if (_stopped || !ReferenceEquals(sender, _process))
             {
-                return;
+                return true;
+            }
+
+            if (Stopwatch.GetElapsedTime(_launched) >= StableAfter)
+            {
+                _restarts = 0;
             }
 
             if (_restarts == MaxRestarts)
             {
                 log.Error("Сторожевой процесс больше не перезапускается: слишком много сбоев");
-                return;
+                return false;
             }
 
             _restarts++;
             log.Warn($"Сторожевой процесс завершился, перезапуск {_restarts}");
-            Launch();
+            return Launch();
         }
     }
 }

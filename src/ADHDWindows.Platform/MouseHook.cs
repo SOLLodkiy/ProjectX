@@ -53,6 +53,10 @@ public sealed class MouseHook(Action<MouseButtonChanged> handler, ILog log, Acti
             SingleWriter = true,
         });
 
+    /// <summary>Как часто проверяется, что хук жив.</summary>
+    private static readonly TimeSpan HealthInterval = TimeSpan.FromSeconds(10);
+
+    private readonly HookHealth _health = new();
     private HookCallback? _callback;
     private volatile bool _unswap;
     private Thread? _thread;
@@ -173,17 +177,47 @@ public sealed class MouseHook(Action<MouseButtonChanged> handler, ILog log, Acti
         ready.Set();
         log.Info("Хук мыши поставлен");
 
+        var timer = NativeMessages.StartTimer(HealthInterval);
         while (NativeMessages.GetMessageW(out var message, IntPtr.Zero, 0, 0) > 0)
         {
+            if (message.Message == NativeMessages.TimerMessage)
+            {
+                if (_health.IsDead(CursorControl.Position()))
+                {
+                    hook = Reinstall(hook);
+                }
+
+                continue;
+            }
+
             NativeMessages.DispatchMessageW(ref message);
         }
 
+        NativeMessages.StopTimer(timer);
         UnhookWindowsHookEx(hook);
         log.Info("Хук мыши снят");
     }
 
+    /// <summary>Windows молча снимает хук, который однажды ответил слишком поздно. Без проверки клики пропали бы до перезапуска.</summary>
+    private IntPtr Reinstall(IntPtr old)
+    {
+        UnhookWindowsHookEx(old);
+        var hook = SetWindowsHookExW(MouseHookId, _callback!, GetModuleHandleW(null), 0);
+        if (hook == IntPtr.Zero)
+        {
+            log.Error("Хук мыши не восстановлен", new Win32Exception(Marshal.GetLastWin32Error()));
+        }
+        else
+        {
+            log.Warn("Система перестала вызывать хук мыши: он поставлен заново");
+        }
+
+        return hook;
+    }
+
     private IntPtr OnHook(int code, IntPtr message, IntPtr data)
     {
+        _health.Beat();
         if (code >= 0)
         {
             var kind = (int)message;

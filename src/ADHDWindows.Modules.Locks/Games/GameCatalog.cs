@@ -31,6 +31,12 @@ public sealed record GameCatalog(
     [JsonIgnore]
     public PriceSpread Spread { get; init; } = PriceSpread.None;
 
+    /// <summary>Папки античитов: игра с такой папкой внутри не замораживается, а только сворачивается.</summary>
+    public IReadOnlyList<string> AntiCheatFolders { get; init; } = [];
+
+    /// <summary>Игры с античитом, который по папке не узнать, например VAC.</summary>
+    public IReadOnlyList<GameRef> NoFreeze { get; init; } = [];
+
     private const double BytesInGb = 1024d * 1024 * 1024;
 
     public static GameCatalog Load(GameData data, PriceSpread? spread = null)

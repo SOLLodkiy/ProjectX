@@ -18,13 +18,16 @@ public abstract class OverlayHardship : HardshipModule
     /// <summary>Сколько окон оверлея сейчас открыто, для проверок.</summary>
     internal int OverlayWindows => _overlay?.WindowCount ?? 0;
 
+    /// <summary>Время кадра. Осадкам из сотен капель хватает 30 кадров в секунду: пиксели крупные, а нагрузка вдвое меньше.</summary>
+    protected virtual int FrameMs => 16;
+
     /// <summary>Поток окон, пока усложнение работает.</summary>
     protected OverlayThread Overlay => _overlay ?? throw new InvalidOperationException("Оверлей не запущен");
 
     protected override void Begin()
     {
         _errors = 0;
-        _overlay = new OverlayThread(Info.Id, Tick, OnError);
+        _overlay = new OverlayThread(Info.Id, Tick, OnError, FrameMs);
         _overlay.Invoke(Create);
     }
 
@@ -39,7 +42,7 @@ public abstract class OverlayHardship : HardshipModule
     /// <summary>Создаёт окна. Вызывается в потоке оверлея.</summary>
     protected abstract void Create();
 
-    /// <summary>Шаг анимации. Вызывается в потоке оверлея примерно 60 раз в секунду.</summary>
+    /// <summary>Шаг анимации. Вызывается в потоке оверлея раз в <see cref="FrameMs"/>.</summary>
     protected abstract void Tick(double seconds);
 
     /// <summary>Итоги после снятия, например запись в журнал.</summary>
@@ -85,6 +88,8 @@ public sealed class RainHardship() : RegionHardship(0x4FB3FF, 150)
 
     public override HardshipInfo Info { get; } = new("pixelRain", HardshipLevel.Easy, HardshipResources.Screen);
 
+    protected override int FrameMs => 33;
+
     protected override void Shape(double seconds, ScreenRect area, List<ScreenRect> include, List<ScreenRect> exclude)
     {
         _field ??= new FallingField(new Random(), FallSettings.Rain, area);
@@ -101,6 +106,8 @@ public sealed class SnowHardship() : RegionHardship(0xFFFFFF, 220)
     private FallingField? _field;
 
     public override HardshipInfo Info { get; } = new("snow", HardshipLevel.Easy, HardshipResources.Screen);
+
+    protected override int FrameMs => 33;
 
     protected override void Shape(double seconds, ScreenRect area, List<ScreenRect> include, List<ScreenRect> exclude)
     {

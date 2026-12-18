@@ -28,6 +28,9 @@ public sealed class LockEngine(
     private readonly Dictionary<ProcessStamp, ProgramVerdict> _verdicts = [];
     private readonly HashSet<ProcessStamp> _noAccess = [];
 
+    // Процессы, которые до покупки сворачиваются, но не замораживаются.
+    private readonly HashSet<ProcessStamp> _running = [];
+
     /// <summary>Осматривает все окна. Первый вызов блокирует уже открытые платные программы.</summary>
     public void Scan(CancellationToken token = default)
     {
@@ -122,8 +125,9 @@ public sealed class LockEngine(
         {
             _groups.Insert(0, group);
             log.Info($"Заблокировано: {offer.Name}, цена {offer.Price}");
-            PublishOffers();
         }
+
+        PublishOffers();
 
         events.Publish(new LockScreenRequested(offer.Key));
     }
@@ -148,7 +152,7 @@ public sealed class LockEngine(
         var fresh = system.Processes()
             // Процесс из другой записи уже заморожен: повторная заморозка потребовала бы двух разморозок.
             .Where(process => !_groups.Any(other => other.Processes.Contains(process)) && Classify(process).Offer?.Key == group.Offer.Key)
-            .Where(HasAccess)
+            .Where(process => KeepsRunning(process) || HasAccess(process))
             .ToList();
         if (fresh.Count == 0)
         {
@@ -169,7 +173,10 @@ public sealed class LockEngine(
         {
             mark = changes.Record(
                 FreezeRestorer.ChangeKind,
-                new FreezeRecord(fresh, [.. windows.Select(window => window.ToInt64())]).ToData());
+                new FreezeRecord(
+                    [.. fresh.Where(process => !KeepsRunning(process))],
+                    [.. windows.Select(window => window.ToInt64())],
+                    [.. fresh.Where(KeepsRunning)]).ToData());
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -179,7 +186,7 @@ public sealed class LockEngine(
             return false;
         }
 
-        var frozen = fresh.Where(TryFreeze).ToList();
+        var frozen = fresh.Where(process => KeepsRunning(process) || TryFreeze(process)).ToList();
         if (frozen.Count == 0)
         {
             mark.Dispose();
@@ -188,6 +195,28 @@ public sealed class LockEngine(
         }
 
         group.Add(frozen, windows, mark);
+        return true;
+    }
+
+    /// <summary>
+    /// Игру с античитом только сворачивают. Так же поступают с игрой, которую античит не дал заморозить:
+    /// иначе она осталась бы бесплатной.
+    /// </summary>
+    private bool KeepsRunning(ProcessStamp process)
+    {
+        if (_running.Contains(process))
+        {
+            return true;
+        }
+
+        var verdict = Classify(process);
+        if (!verdict.KeepRunning && (verdict.Offer?.Kind != LockKind.Game || system.CanFreeze(process)))
+        {
+            return false;
+        }
+
+        _running.Add(process);
+        log.Info($"Игра с античитом только сворачивается: {verdict.Offer?.Name}");
         return true;
     }
 
@@ -235,6 +264,7 @@ public sealed class LockEngine(
         foreach (var group in _groups.ToList())
         {
             group.Processes.RemoveWhere(process => !system.IsAlive(process));
+            _running.RemoveWhere(process => !system.IsAlive(process));
             if (group.Processes.Count == 0)
             {
                 _groups.Remove(group);
@@ -251,7 +281,7 @@ public sealed class LockEngine(
 
     private void Release(LockGroup group)
     {
-        foreach (var process in group.Processes)
+        foreach (var process in group.Processes.Where(process => !_running.Remove(process)))
         {
             system.Thaw(process);
         }
@@ -270,7 +300,9 @@ public sealed class LockEngine(
 
     /// <summary>Рассылает список заблокированного с текущими ценами, например после начала или конца распродажи.</summary>
     public void PublishOffers() =>
-        events.Publish(new LockOffersChanged([.. _groups.Select(group => Priced(group.Offer))]));
+        events.Publish(new LockOffersChanged(
+            [.. _groups.Select(group => Priced(group.Offer))],
+            [.. _groups.SelectMany(group => group.Processes).Select(process => process.Id)]));
 
     private LockOffer? Buy(LockOffer offer) =>
         sales is not null ? sales.TryBuy(offer, economy) : economy.TrySpend(offer.Price, $"unlock:{offer.Key}") ? offer : null;

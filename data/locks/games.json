@@ -25,6 +25,18 @@
     { "launcher": "steam", "id": "629520" }   // Soundpad
   ],
 
+  // Игры с античитом до покупки только сворачиваются, без заморозки: остановка процесса похожа на вмешательство.
+  // Античит узнаётся по папке внутри игры, а если папки нет — по списку noFreeze.
+  "antiCheatFolders": [ "EasyAntiCheat", "EasyAntiCheat_EOS", "BattlEye", "EAAntiCheat", "AntiCheatExpert", "GameGuard", "PunkBuster" ],
+  "noFreeze": [
+    { "launcher": "steam", "id": "730" },     // Counter-Strike 2
+    { "launcher": "steam", "id": "570" },     // Dota 2
+    { "launcher": "steam", "id": "440" },     // Team Fortress 2
+    { "launcher": "steam", "id": "550" },     // Left 4 Dead 2
+    { "launcher": "steam", "id": "1422450" }, // Deadlock
+    { "launcher": "epic", "id": "Fortnite" }
+  ],
+
   "games": [
     { "id": "dota2", "name": "Dota 2", "price": 11000, "match": [ { "launcher": "steam", "id": "570" } ] },
     { "id": "cs2", "name": "Counter-Strike 2", "price": 11000, "match": [ { "launcher": "steam", "id": "730" } ] },

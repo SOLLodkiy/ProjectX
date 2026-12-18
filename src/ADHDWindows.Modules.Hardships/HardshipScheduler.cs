@@ -75,6 +75,7 @@ public sealed class HardshipScheduler : IDisposable
     private HardshipInfo? _last;
     private IReadOnlyList<UpgradeLevel> _owned = [];
     private bool _skipping;
+    private DateTimeOffset _lastTick;
     private string? _blocked;
     private string? _hudText;
     private bool _hudPublished;
@@ -103,7 +104,7 @@ public sealed class HardshipScheduler : IDisposable
         _mode = ParseMode(settings.Get<string>(ModeSetting));
         _modifier = economy.AddModifier(new IncomeModifier(IncomeStep.Hardship, rules.For(_mode).Multiplier));
 
-        var now = clock.GetUtcNow();
+        var now = _lastTick = clock.GetUtcNow();
         var saved = saves.Get<DateTimeOffset?>(NextSave);
         var earliest = now + TimeSpan.FromMinutes(rules.FirstDelayMinutes);
 
@@ -188,6 +189,7 @@ public sealed class HardshipScheduler : IDisposable
         var actions = new List<Action>();
         lock (_lock)
         {
+            FollowClock(now);
             if (_quietUntil is { } quiet && quiet <= now)
             {
                 _quietUntil = null;
@@ -205,10 +207,8 @@ public sealed class HardshipScheduler : IDisposable
             if (_skipping)
             {
                 // Монетки за пропуск уже списываются: усложнение снимет он.
-                return;
             }
-
-            if (_active is { } active)
+            else if (_active is { } active)
             {
                 if (blocked is not null)
                 {
@@ -568,7 +568,7 @@ public sealed class HardshipScheduler : IDisposable
         }
         else
         {
-            _log.Info($"Усложнение началось: {hardship.Id} до {_endsAt:HH:mm:ss}");
+            _log.Info($"Усложнение началось: {hardship.Id} до {_endsAt.ToLocalTime():HH:mm:ss}");
             _events.Publish(new HardshipStarted(hardship, _endsAt));
         }
 
@@ -697,6 +697,38 @@ public sealed class HardshipScheduler : IDisposable
     {
         var candidates = _offered.Values.Where(info => !_disabled.Contains(info.Id)).ToList();
         return candidates.Count == 0 ? null : candidates[_random.Next(candidates.Count)];
+    }
+
+    /// <summary>
+    /// Часы перевели назад: сроки сдвигаются вместе с ними, иначе усложнение длилось бы лишние часы. Вызывается под замком.
+    /// </summary>
+    private void FollowClock(DateTimeOffset now)
+    {
+        var back = _lastTick - now;
+        _lastTick = now;
+        if (back <= TimeSpan.Zero)
+        {
+            return;
+        }
+
+        if (_active is not null)
+        {
+            _endsAt -= back;
+        }
+
+        if (_warned is not null)
+        {
+            _startsAt -= back;
+        }
+
+        Reschedule(_next - back);
+        if (_quietUntil is { } quiet)
+        {
+            _quietUntil = quiet - back;
+            _saves.Set(QuietSave, _quietUntil.Value);
+        }
+
+        _log.Info($"Часы переведены назад на {back}: сроки усложнений сдвинуты");
     }
 
     private void Reschedule(DateTimeOffset next)

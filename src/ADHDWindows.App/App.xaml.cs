@@ -29,6 +29,11 @@ namespace ADHDWindows.App;
 
 public partial class App : Application
 {
+    /// <summary>Столько ошибок интерфейса подряд означает, что окна уже не работают: программа закрывается с откатом.</summary>
+    private const int MaxUiErrors = 10;
+
+    private static readonly TimeSpan UiErrorWindow = TimeSpan.FromSeconds(30);
+
     private const string DeveloperGrantSource = "developer";
     private const int DeveloperGrant = 1000;
 
@@ -49,6 +54,8 @@ public partial class App : Application
     private WatchdogProcess? _watchdog;
     private NamedSignal? _emergencyStop;
     private NamedSignal? _hotkeyBusy;
+    private GlobalHotkey? _fallbackHotkey;
+    private readonly ErrorBurst _uiErrors = new(MaxUiErrors, UiErrorWindow);
     private Hotkey _hotkey = Hotkey.Default;
     private MouseHook? _mouseHook;
     private TrayIcon? _tray;
@@ -69,6 +76,7 @@ public partial class App : Application
     private GlobalHotkey? _skipHotkey;
     private ShowcaseWindow? _showcase;
     private bool _designReady;
+    private bool _started;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -168,6 +176,7 @@ public partial class App : Application
         _lockScreen.Open();
         _extensionScreen.Open();
 
+        _started = true;
         if (_designReady && options.OpenShowcase)
         {
             OpenShowcase();
@@ -260,11 +269,32 @@ public partial class App : Application
                 paths.InstallDir,
                 paths.UserDir,
                 _hotkey.ToString()),
-            log);
+            log,
+            OnWatchdogLost);
         if (!_watchdog.Start())
         {
-            ShowSafetyWarning("safety.noWatchdog");
+            OnWatchdogLost();
         }
+    }
+
+    /// <summary>
+    /// Без сторожа аварийную клавишу держит сама программа: при зависании она не поможет, но усложнения и блокировки
+    /// по-прежнему снимаются одним нажатием.
+    /// </summary>
+    private void OnWatchdogLost()
+    {
+        var fallback = new GlobalHotkey(_hotkey, OnEmergencyStop, _log!);
+        if (fallback.Start())
+        {
+            _fallbackHotkey = fallback;
+            _log!.Warn("Сторожевого процесса нет: аварийную клавишу слушает программа");
+        }
+        else
+        {
+            fallback.Dispose();
+        }
+
+        ShowSafetyWarning("safety.noWatchdog");
     }
 
     /// <summary>Вызывается вне потока интерфейса: он может быть занят. Если он завис, программу завершит сторож.</summary>
@@ -330,6 +360,7 @@ public partial class App : Application
         _hud?.Dispose();
         _tray?.Dispose();
         _watchdog?.Dispose();
+        _fallbackHotkey?.Dispose();
         _host?.Dispose();
         _emergencyStop?.Dispose();
         _hotkeyBusy?.Dispose();
@@ -337,8 +368,15 @@ public partial class App : Application
         base.OnExit(e);
     }
 
-    private void OnDispatcherException(object sender, DispatcherUnhandledExceptionEventArgs e) =>
+    /// <summary>Ошибка одного окна не должна закрывать всю программу. Во время запуска или при потоке ошибок она закрывается.</summary>
+    private void OnDispatcherException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
         _log?.Error("Необработанная ошибка в потоке интерфейса", e.Exception);
+        if (_started && _uiErrors.Allow())
+        {
+            e.Handled = true;
+        }
+    }
 
     private void OnDomainException(object sender, UnhandledExceptionEventArgs e) =>
         _log?.Error("Необработанная ошибка", e.ExceptionObject as Exception);

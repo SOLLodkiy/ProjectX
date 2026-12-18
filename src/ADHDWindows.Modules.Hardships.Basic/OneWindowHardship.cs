@@ -1,4 +1,5 @@
 using ADHDWindows.Core.Hardships;
+using ADHDWindows.Core.Locks;
 using ADHDWindows.Platform;
 
 namespace ADHDWindows.Modules.Hardships.Basic;
@@ -18,6 +19,9 @@ public sealed class OneWindowHardship : HardshipModule
     private Timer? _timer;
     private IDisposable? _mark;
     private IntPtr _kept;
+
+    // Процессы некупленных программ: их окна держит свёрнутыми блокировка.
+    private volatile IReadOnlyCollection<int> _locked = [];
     private bool _running;
 
     public override HardshipInfo Info { get; } = new("oneWindow", HardshipLevel.Hard, HardshipResources.Windows);
@@ -42,6 +46,7 @@ public sealed class OneWindowHardship : HardshipModule
 
     protected override void OnStart()
     {
+        Context.Events.Subscribe<LockOffersChanged>(change => _locked = change.ProcessIds ?? []);
         var onlyUnder = Context.Settings.Get<string>(OnlyUnderSetting);
         if (string.IsNullOrWhiteSpace(onlyUnder))
         {
@@ -80,6 +85,8 @@ public sealed class OneWindowHardship : HardshipModule
         lock (_lock)
         {
             _running = false;
+            var locked = _locked;
+            _minimized.RemoveAll(window => locked.Contains(window.ProcessId));
             new MinimizedWindowsRestorer().Restore(MinimizedWindowsRestorer.ToData(_minimized));
             WindowControl.TryActivate(_kept);
             Context.Log.Info($"Одно окно: развёрнуто окон {_minimized.Count}");

@@ -140,19 +140,13 @@ public sealed class HardshipRecoveryTests : IDisposable
     public void Killed_app_puts_wandering_windows_back()
     {
         var window = StartWindow();
-        WaitUntil(
-            () =>
-            {
-                // Система разрешает сменить активное окно процессу, от которого пришёл последний ввод: F24 ничего не делает.
-                SendInput(2, [Key(0x87, 0), Key(0x87, 0x0002)], Marshal.SizeOf<NativeInput>());
-                WindowControl.TryActivate(window);
-                return WindowControl.Foreground() == window;
-            },
-            "активное тестовое окно");
+        WaitUntil(() => Activate(window), "активное тестовое окно");
         var origin = WindowTraits.Bounds(window);
         var app = StartApp("wanderingWindows");
         WaitUntil(() => AppLog().Contains("Усложнение включено: wanderingWindows"), "бродячие окна");
-        WaitUntil(() => WindowTraits.Bounds(window) != origin, "окно поползло");
+
+        // Ползёт только активное окно, а фокус за время запуска могла забрать другая программа.
+        WaitUntil(() => Activate(window) && WindowTraits.Bounds(window) != origin, "окно поползло");
         var watchdog = FindWatchdog();
 
         app.Kill();
@@ -255,6 +249,19 @@ public sealed class HardshipRecoveryTests : IDisposable
 
         WaitUntil(() => app.HasExited, "выход программы");
         Assert.Contains("Усложнение снято: lava", AppLog());
+    }
+
+    private static bool Activate(IntPtr window)
+    {
+        if (WindowControl.Foreground() == window)
+        {
+            return true;
+        }
+
+        // Система разрешает сменить активное окно процессу, от которого пришёл последний ввод: F24 ничего не делает.
+        SendInput(2, [Key(0x87, 0), Key(0x87, 0x0002)], Marshal.SizeOf<NativeInput>());
+        WindowControl.TryActivate(window);
+        return WindowControl.Foreground() == window;
     }
 
     private IntPtr StartWindow()

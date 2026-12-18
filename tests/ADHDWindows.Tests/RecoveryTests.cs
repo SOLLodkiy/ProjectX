@@ -100,6 +100,23 @@ public sealed class RecoveryTests : IDisposable
     }
 
     [Fact]
+    public void Hung_restore_does_not_block_the_others()
+    {
+        var service = new RecoveryService(
+            _journal,
+            () => [_restorer, new HungRestorer()],
+            _log,
+            restoreTimeout: TimeSpan.FromMilliseconds(100));
+        service.For("module").Record(Kind, "1");
+        service.For("module").Record("hung", "2");
+
+        service.RestoreAll();
+
+        Assert.Equal(["1"], _restorer.Restored);
+        Assert.Equal("hung", Assert.Single(_journal.Read()).Kind);
+    }
+
+    [Fact]
     public void Hopeless_restore_is_dropped_after_the_limit()
     {
         var service = CreateService();
@@ -275,6 +292,13 @@ public sealed class RecoveryTests : IDisposable
         host.Events.Publish(new RecoveryProbeRequested(token));
 
         Assert.False(ProbeRegistry.Exists(token));
+    }
+
+    private sealed class HungRestorer : ISystemRestorer
+    {
+        public string Kind => "hung";
+
+        public void Restore(string data) => Thread.Sleep(TimeSpan.FromSeconds(5));
     }
 
     private sealed class FakeRestorer : ISystemRestorer

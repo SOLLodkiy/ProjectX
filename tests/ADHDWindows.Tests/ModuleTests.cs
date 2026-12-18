@@ -15,12 +15,12 @@ public sealed class ModuleTests : IDisposable
 
     public void Dispose() => _temp.Dispose();
 
-    private ModuleHost CreateHost(EventBus bus)
+    private ModuleHost CreateHost(EventBus bus, JsonFileStore? settings = null)
     {
         var data = new GameData(_temp.Path, _log);
-        var store = new JsonFileStore(_temp.Combine("store.json"), _log);
+        var store = settings ?? new JsonFileStore(_temp.Combine("store.json"), _log);
         var economy = new CoinEconomy(store, bus, TimeProvider.System);
-                return new ModuleHost(bus, data, new TextCatalog(data, "ru", _log), economy, store, store, new RecoveryService(new ChangeJournal(_temp.Combine("recovery.json"), _log), () => [], _log), _log, developerMode: false);
+        return new ModuleHost(bus, data, new TextCatalog(data, "ru", _log), economy, store, store, new RecoveryService(new ChangeJournal(_temp.Combine("recovery.json"), _log), () => [], _log), _log, developerMode: false);
     }
 
     [Fact]
@@ -151,6 +151,23 @@ public sealed class ModuleTests : IDisposable
 
         Assert.True(module.Context.DeveloperMode);
         Assert.Equal(5, store.Get<int>("modules/saver/value"));
+    }
+
+    [Fact]
+    public void Any_module_can_be_turned_off_by_a_setting()
+    {
+        var bus = new EventBus(_log);
+        var store = new JsonFileStore(_temp.Combine("store.json"), _log);
+        store.Set($"modules/off/{ModuleHost.EnabledSetting}", false);
+        store.Flush();
+        var host = CreateHost(bus, store);
+        var off = new FakeModule("off");
+        var on = new FakeModule("on");
+
+        host.Start([off, on]);
+
+        Assert.Null(off.Context);
+        Assert.Equal(["on"], host.Running.Select(module => module.Id));
     }
 
     [Fact]

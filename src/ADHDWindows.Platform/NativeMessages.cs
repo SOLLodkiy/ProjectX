@@ -9,6 +9,15 @@ internal static class NativeMessages
     private const uint UserMessage = 0x0400;
     private const uint NoRemove = 0;
 
+    /// <summary>WM_TIMER.</summary>
+    public const uint TimerMessage = 0x0113;
+
+    /// <summary>Таймер потока без окна: <see cref="TimerMessage"/> приходит в его очередь.</summary>
+    public static UIntPtr StartTimer(TimeSpan interval) =>
+        SetTimer(IntPtr.Zero, UIntPtr.Zero, (uint)interval.TotalMilliseconds, IntPtr.Zero);
+
+    public static void StopTimer(UIntPtr timer) => KillTimer(IntPtr.Zero, timer);
+
     /// <summary>Очередь создаётся при первом обращении, иначе сигнал остановки может потеряться.</summary>
     public static void EnsureQueue() => PeekMessageW(out _, IntPtr.Zero, UserMessage, UserMessage, NoRemove);
 
@@ -22,6 +31,13 @@ internal static class NativeMessages
 
     [DllImport("kernel32.dll")]
     public static extern uint GetCurrentThreadId();
+
+    [DllImport("user32.dll")]
+    private static extern UIntPtr SetTimer(IntPtr window, UIntPtr id, uint interval, IntPtr callback);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool KillTimer(IntPtr window, UIntPtr id);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

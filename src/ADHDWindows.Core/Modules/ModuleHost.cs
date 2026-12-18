@@ -19,6 +19,12 @@ public sealed class ModuleHost(
     ILog log,
     bool developerMode)
 {
+    /// <summary>
+    /// Настройка модуля: <c>modules/{код}/enabled</c>. Значение false выключает любую механику целиком.
+    /// Откат изменений системы от настройки не зависит.
+    /// </summary>
+    public const string EnabledSetting = "enabled";
+
     private readonly List<(IModule Module, ModuleContext Context)> _running = [];
 
     public IReadOnlyList<IModule> Running => _running.ConvertAll(entry => entry.Module);
@@ -30,6 +36,12 @@ public sealed class ModuleHost(
             if (_running.Exists(entry => entry.Module.Id == module.Id))
             {
                 log.Error($"Модуль пропущен, код {module.Id} уже занят: {module.GetType().FullName}");
+                continue;
+            }
+
+            if (!settings.Get($"modules/{module.Id}/{EnabledSetting}", true))
+            {
+                log.Info($"Модуль выключен настройкой: {module.Id}");
                 continue;
             }
 

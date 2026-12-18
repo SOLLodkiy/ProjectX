@@ -67,6 +67,7 @@ public sealed class EventScheduler : IDisposable
 
     // Что известно об усложнениях из их шины.
     private bool _hardshipActive;
+    private DateTimeOffset _lastTick;
     private DateTimeOffset? _hardshipWarnedUntil;
     private DateTimeOffset? _hardshipNext;
     private DateTimeOffset? _hardshipEnded;
@@ -95,7 +96,7 @@ public sealed class EventScheduler : IDisposable
             ? frequency
             : RandomEventFrequency.Normal;
         _queue = [.. (saves.Get<List<QueuedEvent>>(QueueSave) ?? []).Where(item => !string.IsNullOrEmpty(item.Id)).Take(QueueLimit)];
-        var now = clock.GetUtcNow();
+        var now = _lastTick = clock.GetUtcNow();
         _day = saves.Get<EventDay>(DaySave) is { Started: not null } day && day.Date == Today(now)
             ? day
             : new EventDay(Today(now), new Dictionary<string, int>(StringComparer.Ordinal));
@@ -237,6 +238,7 @@ public sealed class EventScheduler : IDisposable
         var actions = new List<Action>();
         lock (_lock)
         {
+            FollowClock(now);
             RollDay(now);
             var blocked = Blocked(now, safety);
             if (blocked != _blocked)
@@ -247,7 +249,9 @@ public sealed class EventScheduler : IDisposable
 
             if (_active is { } active)
             {
-                if (blocked is not null && active.Info.Resources != HardshipResources.None)
+                // Открытое игроком событие уступает только усложнению и ограничениям безопасности: он сам его попросил.
+                var reason = active.Variant == ManualVariant ? ManualBlocked(safety) : blocked;
+                if (reason is not null && active.Info.Resources != HardshipResources.None)
                 {
                     actions.Add(Finish(active, RandomEventEndReason.Interrupted, 0));
                 }
@@ -359,13 +363,13 @@ public sealed class EventScheduler : IDisposable
     }
 
     /// <summary>Игрок сам открыл событие, например колесо фортуны. Не во время усложнения и другого события.</summary>
-    public bool Open(string id)
+    public bool Open(string id, string? safety = null)
     {
         var now = _clock.GetUtcNow();
         Action launch;
         lock (_lock)
         {
-            if (!_offered.TryGetValue(id, out var info) || !info.Manual || _active is not null || _hardshipActive)
+            if (!_offered.TryGetValue(id, out var info) || !info.Manual || _active is not null || ManualBlocked(safety) is not null)
             {
                 _log.Info($"Событие нельзя открыть сейчас: {id}");
                 return false;
@@ -512,6 +516,29 @@ public sealed class EventScheduler : IDisposable
     private static DateOnly Today(DateTimeOffset now) => DateOnly.FromDateTime(now.ToLocalTime().DateTime);
 
     private static DateTimeOffset Max(DateTimeOffset a, DateTimeOffset b) => a > b ? a : b;
+
+    private string? ManualBlocked(string? safety) => safety ?? (_hardshipActive ? "hardship" : null);
+
+    /// <summary>Часы перевели назад: сроки сдвигаются вместе с ними. Вызывается под замком.</summary>
+    private void FollowClock(DateTimeOffset now)
+    {
+        var back = _lastTick - now;
+        _lastTick = now;
+        if (back <= TimeSpan.Zero)
+        {
+            return;
+        }
+
+        if (_active is { } active)
+        {
+            active.Ends -= back;
+        }
+
+        _hardshipEnded -= back;
+        _hardshipWarnedUntil -= back;
+        Reschedule(_next - back);
+        _log.Info($"Часы переведены назад на {back}: сроки событий сдвинуты");
+    }
 
     private string? Blocked(DateTimeOffset now, string? safety)
     {
@@ -715,7 +742,7 @@ public sealed class EventScheduler : IDisposable
 
         public string? Variant { get; } = variant;
 
-        public DateTimeOffset Ends { get; } = ends;
+        public DateTimeOffset Ends { get; set; } = ends;
 
         public QueuedEvent? Queued { get; } = queued;
 

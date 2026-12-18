@@ -1,3 +1,4 @@
+using ADHDWindows.Core.Display;
 using ADHDWindows.Core.Hosting;
 using ADHDWindows.Core.Safety;
 using ADHDWindows.Core.Storage;
@@ -113,6 +114,31 @@ public sealed class SafetyPartsTests : IDisposable
     [Fact]
     public void Signal_without_a_listener_is_reported() =>
         Assert.False(NamedSignal.Raise($@"Local\ADHDWindows.Tests.{Guid.NewGuid():N}"));
+
+    [Fact]
+    public void Hook_is_dead_only_when_the_cursor_keeps_moving_without_calls()
+    {
+        var health = new HookHealth();
+        Assert.False(health.IsDead(new ScreenPoint(0, 0)));
+        Assert.False(health.IsDead(new ScreenPoint(0, 0)), "мышь не трогали");
+        Assert.False(health.IsDead(new ScreenPoint(1, 0)));
+        health.Beat();
+        Assert.False(health.IsDead(new ScreenPoint(2, 0)), "хук вызван");
+        Assert.False(health.IsDead(new ScreenPoint(3, 0)));
+        Assert.True(health.IsDead(new ScreenPoint(4, 0)));
+    }
+
+    [Fact]
+    public void Single_errors_are_allowed_and_a_stream_is_not()
+    {
+        var clock = new ManualClock();
+        var burst = new ErrorBurst(2, TimeSpan.FromSeconds(30), clock);
+        Assert.True(burst.Allow());
+        Assert.True(burst.Allow());
+        Assert.False(burst.Allow());
+        clock.Advance(TimeSpan.FromMinutes(1));
+        Assert.True(burst.Allow());
+    }
 
     [Fact]
     public void Missing_watchdog_is_reported_and_does_not_throw()

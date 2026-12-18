@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using ADHDWindows.Core.Hardships;
 using ADHDWindows.Core.Modules;
 using ADHDWindows.Core.Upgrades;
 using ADHDWindows.Platform;
@@ -12,6 +13,10 @@ namespace ADHDWindows.Modules.Passive;
 public sealed class PassiveModule : IModule
 {
     private static readonly TimeSpan TickInterval = TimeSpan.FromSeconds(1);
+
+    /// <summary>Система может молча снять хук клавиатуры, поэтому он время от времени ставится заново.</summary>
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(10);
+
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(2);
 
     private readonly CancellationTokenSource _stop = new();
@@ -20,6 +25,8 @@ public sealed class PassiveModule : IModule
     private IModuleContext? _context;
     private KeyboardFilter? _keyboard;
     private bool _keyboardFailed;
+    private long _keyboardStarted;
+    private volatile bool _refreshKeyboard;
     private Thread? _worker;
 
     public string Id => "passive";
@@ -31,6 +38,11 @@ public sealed class PassiveModule : IModule
         _context = context;
         context.Events.Subscribe<UpgradesChanged>(change => _owned = change.Owned);
         context.Events.Publish(new UpgradesRequested());
+
+        // Усложнение клавиатуры глотает нажатия и печатает само. Хук, поставленный после него, вызывается раньше
+        // и по-прежнему видит физические нажатия: доход за набор не пропадает.
+        context.Events.Subscribe<HardshipStarted>(started =>
+            _refreshKeyboard |= started.Hardship.Resources.HasFlag(HardshipResources.Keyboard));
         _worker = new Thread(Work) { IsBackground = true, Name = "Passive", Priority = ThreadPriority.BelowNormal };
         _worker.Start();
     }
@@ -72,13 +84,25 @@ public sealed class PassiveModule : IModule
 
     private void Listen(bool needed)
     {
+        if (_keyboard is { } stale && (_refreshKeyboard || Stopwatch.GetElapsedTime(_keyboardStarted) >= RefreshInterval))
+        {
+            _keyboard = null;
+            stale.Dispose();
+        }
+
+        _refreshKeyboard = false;
         if (needed && _keyboard is null && !_keyboardFailed)
         {
             var keyboard = new KeyboardFilter(_keys.OnKey, _context!.Log);
             if (keyboard.Start())
             {
                 _keyboard = keyboard;
-                _context.Log.Info("Набор текста приносит монетки: считается только число нажатий");
+                if (_keyboardStarted == 0)
+                {
+                    _context.Log.Info("Набор текста приносит монетки: считается только число нажатий");
+                }
+
+                _keyboardStarted = Stopwatch.GetTimestamp();
             }
             else
             {

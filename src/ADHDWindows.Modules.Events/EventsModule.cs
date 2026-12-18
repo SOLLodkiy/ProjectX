@@ -70,7 +70,7 @@ public sealed class EventsModule : IModule
         context.Events.Subscribe<RandomEventFrequencyRequested>(request => scheduler.SetFrequency(request.Frequency));
         context.Events.Subscribe<RandomEventToggleRequested>(request => scheduler.SetEnabled(request.Id, request.Enabled));
         context.Events.Subscribe<RandomEventQueueRequested>(scheduler.Enqueue);
-        context.Events.Subscribe<RandomEventOpenRequested>(request => scheduler.Open(request.Id));
+        context.Events.Subscribe<RandomEventOpenRequested>(request => scheduler.Open(request.Id, CheckSafety()));
         context.Events.Subscribe<HardshipStatus>(scheduler.OnHardshipStatus);
         context.Events.Subscribe<HardshipWarned>(scheduler.OnHardshipWarned);
         context.Events.Subscribe<HardshipStarted>(_ => scheduler.OnHardshipStarted());

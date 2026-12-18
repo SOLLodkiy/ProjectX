@@ -299,6 +299,45 @@ public sealed class LockEngineTests : IDisposable
         Assert.Equal(new LockOffer("game:steam:999", "Free Game", 1500, LockKind.Game), Assert.Single(Offers()));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Game_with_an_anti_cheat_is_minimized_but_never_frozen(bool known)
+    {
+        // Известный античит и античит, который просто не дал прав на заморозку.
+        var folder = _temp.Combine("Arena");
+        Directory.CreateDirectory(Path.Combine(folder, "Binaries", known ? "EasyAntiCheat" : "Win64"));
+        var process = new ProcessStamp(50, 1);
+        _system.AddProcess(process, SteamFile(Path.Combine(folder, "arena.exe")));
+        _system.AddWindow(50, process);
+        if (!known)
+        {
+            _system.Forbidden.Add(process);
+        }
+
+        var games = new GameCatalog(2500, [new SizePrice(null, 1500)], [], []) { AntiCheatFolders = ["EasyAntiCheat"] };
+        var library = new GameLibrary([new FakeGameSource("steam", [new InstalledGame("steam", "1", "Arena", folder, 1)])], games, _log, TimeProvider.System);
+        library.Refresh();
+        _engine = NewEngine(classifier: new ProgramClassifier(new ProgramCatalog(Price, [], [], []), [], games: library));
+
+        _engine.Scan();
+        _engine.Scan();
+
+        Assert.Contains("minimize 50", _system.Calls);
+        Assert.Contains("force 50", _system.Calls);
+        Assert.DoesNotContain("freeze 50", _system.Calls);
+        var record = FreezeRecord.Parse(_journal.Read().Select(change => change.Data).First(data => data.Contains("50", StringComparison.Ordinal)))!;
+        Assert.DoesNotContain(process, record.Processes);
+        Assert.Contains(process, record.Running!);
+        Assert.Contains(50, _events.OfType<LockOffersChanged>().Last().ProcessIds!);
+
+        _economy.EarnExact("test", 1500);
+        _engine.Unlock("game:steam:1");
+
+        Assert.Contains("restore 50", _system.Calls);
+        Assert.DoesNotContain("thaw 50", _system.Calls);
+    }
+
     [Fact]
     public void Process_that_became_a_game_is_not_frozen_twice()
     {
