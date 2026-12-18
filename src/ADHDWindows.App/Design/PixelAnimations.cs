@@ -20,6 +20,13 @@ public static class PixelAnimations
         Translate(element).BeginAnimation(TranslateTransform.XProperty, Steps(offsets.Select(value => (double)value)));
     }
 
+    /// <summary>Подскок на месте: так монетка HUD отвечает на начисление.</summary>
+    public static void Hop(UIElement element)
+    {
+        double[] offsets = [-2, -3, -2, 0, -1, 0];
+        Translate(element).BeginAnimation(TranslateTransform.YProperty, Steps(offsets));
+    }
+
     /// <summary>Вспышка: элемент дважды мигает.</summary>
     public static void Flash(UIElement element)
     {

@@ -25,7 +25,7 @@ public sealed class ToastCard : PixelFrame
             ToastKind.Danger => "toast_danger",
             _ => "toast_info",
         };
-        Padding = new Thickness(6);
+        Padding = new Thickness(8, 6, 6, 6);
         Width = CardWidth;
 
         var row = new DockPanel();

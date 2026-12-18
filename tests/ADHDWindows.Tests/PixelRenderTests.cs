@@ -85,8 +85,26 @@ public class PixelRenderTests
         texts.Use("ru");
         var panel = new HudPanel(texts);
         panel.Show(123_456_789, 1250, "Сильная гравитация", null);
+        panel.Shop.IsEnabled = panel.Logs.IsEnabled = panel.Quests.IsEnabled = panel.Progress.IsEnabled = true;
         AssertCrisp(panel, dpiScale, devicePixels, "hud-panel");
     });
+
+    [Fact]
+    public void Hud_counter_rolls_to_the_exact_balance()
+    {
+        foreach (var (from, to) in new (long, long)[] { (10, 11), (0, 1_000), (5_000, 20), (0, long.MaxValue) })
+        {
+            var shown = from;
+            for (var left = 8; left > 0; left--)
+            {
+                var next = HudBar.Next(shown, to, left);
+                Assert.InRange(next, Math.Min(shown, to), Math.Max(shown, to));
+                shown = next;
+            }
+
+            Assert.Equal(to, shown);
+        }
+    }
 
     [Theory]
     [InlineData(1.0, 2)]

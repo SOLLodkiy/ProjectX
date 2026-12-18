@@ -122,10 +122,22 @@ public class PixelText : FrameworkElement
 
         drawing.PushTransform(new TranslateTransform(offset.X, offset.Y));
         drawing.DrawGeometry(Foreground, null, geometry);
+        if (LowerBrush() is { } lower)
+        {
+            drawing.DrawGeometry(lower, null, BuildGeometry(Font.LineHeight / 2));
+        }
+
         drawing.Pop();
     }
 
-    private StreamGeometry BuildGeometry()
+    /// <summary>Золотые заголовки рисуются в два тона, как металл: сверху светлее, снизу темнее.</summary>
+    private Brush? LowerBrush() =>
+        FontRole == PixelFontRole.Title && ReferenceEquals(Foreground, PixelAssets.Current.Brush("gold"))
+            ? PixelAssets.Current.Brush("amber")
+            : null;
+
+    /// <param name="fromRow">Строка пикселей, с которой рисуется каждая строка текста.</param>
+    private StreamGeometry BuildGeometry(int fromRow = 0)
     {
         var font = Font;
         var geometry = new StreamGeometry();
@@ -138,7 +150,7 @@ public class PixelText : FrameworkElement
                 foreach (var rune in _lines[index].EnumerateRunes())
                 {
                     var glyph = font.Glyph(rune.Value);
-                    AddGlyph(context, glyph, penX + glyph.OffsetX, penY + glyph.OffsetY);
+                    AddGlyph(context, glyph, penX + glyph.OffsetX, penY + glyph.OffsetY, penY + fromRow);
                     penX += glyph.Advance;
                 }
             }
@@ -159,9 +171,9 @@ public class PixelText : FrameworkElement
         };
     }
 
-    private void AddGlyph(StreamGeometryContext context, PixelGlyph glyph, int left, int top)
+    private void AddGlyph(StreamGeometryContext context, PixelGlyph glyph, int left, int top, int from)
     {
-        for (var row = 0; row < glyph.Rows.Count; row++)
+        for (var row = Math.Max(0, from - top); row < glyph.Rows.Count; row++)
         {
             var line = glyph.Rows[row];
             var column = 0;

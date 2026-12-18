@@ -22,7 +22,7 @@ public sealed record PackedAtlas(SpriteAtlas Atlas, uint[] Pixels);
 /// <summary>Укладывает спрайты в атлас рядами. Порядок определён, поэтому результат воспроизводим.</summary>
 public static class SpriteAtlasPacker
 {
-    private const int AtlasWidth = 256;
+    private const int AtlasWidth = 512;
     private const int Padding = 1;
 
     public static PackedAtlas Pack(IEnumerable<SpriteDefinition> definitions, Palette palette)

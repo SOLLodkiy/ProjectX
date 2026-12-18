@@ -102,7 +102,7 @@ public sealed class PixelMeter : FrameworkElement
     public PixelMeter()
     {
         _snap = new PixelSnap(this);
-        Height = 4;
+        Height = 6;
     }
 
     public double Share
@@ -122,6 +122,16 @@ public sealed class PixelMeter : FrameworkElement
     public static int Filled(double share, int width) =>
         share <= 0 || width <= 0 ? 0 : Math.Clamp((int)Math.Round(share * width), 1, width);
 
+    private static string Shade(string color) => color switch
+    {
+        "gold" => "amber",
+        "green" => "greenDark",
+        "red" => "redDark",
+        "blue" => "blueDark",
+        "violet" => "violetDark",
+        _ => color,
+    };
+
     protected override Size MeasureOverride(Size availableSize) =>
         new(double.IsInfinity(availableSize.Width) ? 0 : Math.Floor(availableSize.Width), Height);
 
@@ -137,13 +147,26 @@ public sealed class PixelMeter : FrameworkElement
         var offset = _snap.Take();
         drawing.PushTransform(new TranslateTransform(offset.X, offset.Y));
         var assets = PixelAssets.Current;
-        drawing.DrawRectangle(assets.Brush("night"), null, new Rect(0, 0, width, height));
-        var filled = Filled(_share, width);
-        if (filled > 0)
+
+        // Желобок с бликом снизу, в нём выпуклая полоса: светлая грань сверху, тёмная снизу.
+        Fill("ink", 0, 0, width, height);
+        Fill("panelHi", 1, height - 1, width - 2, 1);
+        var filled = Filled(_share, width - 2);
+        if (filled > 0 && height > 3)
         {
-            drawing.DrawRectangle(assets.Brush(Color), null, new Rect(0, 0, filled, height));
+            Fill(Color, 1, 1, filled, height - 2);
+            Fill("text", 1, 1, filled, 1);
+            Fill(Shade(Color), 1, height - 2, filled, 1);
         }
 
         drawing.Pop();
+
+        void Fill(string color, int x, int y, int w, int h)
+        {
+            if (w > 0 && h > 0)
+            {
+                drawing.DrawRectangle(assets.Brush(color), null, new Rect(x, y, w, h));
+            }
+        }
     }
 }

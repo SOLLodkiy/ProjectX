@@ -81,10 +81,10 @@
             <Setter.Value>
                 <ControlTemplate TargetType="d:PixelWindow">
                     <d:PixelRoot UiScale="{TemplateBinding UiScale}">
-                        <d:PixelFrame Sprite="window" Padding="2">
+                        <d:PixelFrame Sprite="window" Padding="4">
                             <DockPanel>
                                 <d:PixelFrame x:Name="PART_TitleBar" DockPanel.Dock="Top"
-                                              Sprite="title_bar" Padding="4,3">
+                                              Sprite="title_bar" Padding="4,3,3,5">
                                     <DockPanel>
                                         <d:PixelButton x:Name="PART_Close" DockPanel.Dock="Right" Kind="Danger"
                                                        Style="{StaticResource Button.Icon}" Focusable="False">

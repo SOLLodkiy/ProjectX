@@ -154,7 +154,7 @@ public sealed class SwapButtonsHardship : HardshipModule
     private IDisposable? _mark;
     private bool _original;
 
-    public override HardshipInfo Info { get; } = new("swapButtons", HardshipLevel.Hard, HardshipResources.MouseButtons);
+    public override HardshipInfo Info { get; } = new("swapButtons", HardshipLevel.Medium, HardshipResources.MouseButtons);
 
     protected override void Begin()
     {
