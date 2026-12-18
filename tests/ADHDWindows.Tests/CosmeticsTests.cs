@@ -487,7 +487,7 @@ public sealed class PetTests : IDisposable
             Assert.Single(denied);
             Assert.Equal(0, host.Economy.Balance);
             Assert.Equal(PetMood.Eat, pet.Mood);
-            Assert.Equal(new PetState("pet.blob", true, PetPlace.Hud, 2, 5, 3, 8, price, PetMood.Eat), state);
+            Assert.Equal(new PetState("pet.blob", true, PetPlace.Hud, 2, 8, 3, 8, price, PetMood.Eat, "baby", "none", 4), state);
 
             // Радость не прерывает еду, а сон приходит, когда человек отошёл.
             host.Bus.Publish(new QuestCompleted(null!, 0, false));

@@ -1,13 +1,72 @@
 {
   // Правила питомца. feedPrice — цена порции в монетках.
-  // levels — сколько порций всего нужно для каждого уровня, начиная с первого (0); scales — увеличение картинки на этих уровнях.
+  // levels — сколько очков роста всего нужно для каждого уровня, начиная с первого (0); scales — увеличение картинки на этих уровнях.
+  // Очко роста даёт порция и каждые growthHours часов, проведённых вместе за компьютером.
   // sleepMinutes — питомец засыпает, если человек столько минут ничего не делает. happySeconds и eatSeconds — сколько длится радость и еда.
   // fps — скорость анимации, если у вида питомца своей нет.
   "feedPrice": 25,
-  "levels": [0, 3, 8, 15, 25],
-  "scales": [2, 2, 3, 3, 4],
+  "levels": [0, 3, 8, 15, 25, 40, 60, 90],
+  "scales": [2, 3, 3, 3, 4, 4, 4, 5],
+  "growthHours": 4,
   "sleepMinutes": 3,
   "happySeconds": 4,
   "eatSeconds": 3,
-  "fps": 4
+  "fps": 4,
+
+  // Возрасты: level — с какого уровня, finds — сколько находок самое большее за одно отсутствие.
+  // id — приставка картинок в pets.json (baby.idle) и тексты pet.age.{id}.
+  "ages": [
+    { "id": "baby", "level": 1, "finds": 1 },
+    { "id": "teen", "level": 3, "finds": 2 },
+    { "id": "adult", "level": 6, "finds": 3 }
+  ],
+
+  // Находки: absenceMinutes — после скольких минут отсутствия питомец находит первую, вторую и третью.
+  // loot — как в сундуках: coins (min–max, мимо множителей дохода), booster (×multiplier на minutes минут), cosmetic.
+  // Всё заметно скромнее обычного сундука: находки не должны его обесценивать.
+  "finds": {
+    "absenceMinutes": [60, 240, 480],
+    "loot": [
+      { "kind": "coins", "weight": 79, "min": 8, "max": 20 },
+      { "kind": "booster", "weight": 20, "multiplier": 1.2, "minutes": 3 },
+      { "kind": "cosmetic", "weight": 1 }
+    ]
+  },
+
+  // Характер по привычкам за windowDays дней. Меняется не чаще раза в minDays дней и если новая привычка сильнее в lead раз.
+  // points — очки за час музыки (music), видео (video), игр (game) или за задание (quests); меньше minScore — характера нет.
+  // loves — любимое занятие. sleepFactor, walkFactor, animationFactor — во сколько раз позже засыпает, быстрее ходит и двигается,
+  // joyFactor — дольше радуется заданиям. loot — свои находки вместо обычных. Тексты: pet.character.{id} и pet.character.{id}.text.
+  "character": {
+    "windowDays": 14,
+    "minDays": 3,
+    "minScore": 3,
+    "lead": 1.2,
+    "traits": [
+      {
+        "id": "music", "points": { "music": 1 }, "loves": "music", "animationFactor": 1.3,
+        "loot": [
+          { "kind": "coins", "weight": 54, "min": 8, "max": 20 },
+          { "kind": "booster", "weight": 45, "multiplier": 1.2, "minutes": 3 },
+          { "kind": "cosmetic", "weight": 1 }
+        ]
+      },
+      {
+        "id": "game", "points": { "game": 1 }, "loves": "game", "walkFactor": 2.5, "animationFactor": 1.6,
+        "loot": [
+          { "kind": "coins", "weight": 79, "min": 1, "max": 30 },
+          { "kind": "booster", "weight": 20, "multiplier": 1.4, "minutes": 2 },
+          { "kind": "cosmetic", "weight": 1 }
+        ]
+      },
+      {
+        "id": "quests", "points": { "quests": 0.5 }, "loves": "quests", "sleepFactor": 3, "joyFactor": 2.5,
+        "loot": [
+          { "kind": "coins", "weight": 92, "min": 14, "max": 22 },
+          { "kind": "booster", "weight": 7, "multiplier": 1.2, "minutes": 3 },
+          { "kind": "cosmetic", "weight": 1 }
+        ]
+      }
+    ]
+  }
 }

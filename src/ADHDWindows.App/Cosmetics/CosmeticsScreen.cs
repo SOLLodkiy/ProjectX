@@ -58,13 +58,18 @@ internal sealed class CosmeticsScreen : IDisposable
             events.Subscribe<CosmeticPurchaseDenied>(denied => OnUi(() => _window?.Refuse(denied.Code))),
             events.Subscribe<PetFeedDenied>(_ => OnUi(() => _window?.RefuseFeed())),
             events.Subscribe<CosmeticGranted>(granted => OnUi(() => Granted(granted))),
-            events.Subscribe<PetFed>(fed => OnUi(() =>
-            {
-                if (fed.Grew && _designReady())
-                {
-                    ToastManager.Show(ToastKind.Success, _texts.Get("pet.grew.title"), _texts.Get("pet.grew.text", fed.Level), "heart");
-                }
-            })),
+            events.Subscribe<PetGrew>(grew => OnUi(() => Toast(
+                ToastKind.Success,
+                _texts.Get("pet.grew.title"),
+                grew.Age is { } age ? _texts.Get("pet.grew.age", grew.Level, _texts.Get($"pet.age.{age}")) : _texts.Get("pet.grew.text", grew.Level)))),
+            events.Subscribe<PetCharacterChanged>(change => OnUi(() => Toast(
+                ToastKind.Success,
+                _texts.Get("pet.character.changed", _texts.Get($"pet.character.{change.Character}")),
+                _texts.Get($"pet.character.{change.Character}.text")))),
+            events.Subscribe<PetFound>(found => OnUi(() => Toast(
+                ToastKind.Reward,
+                _texts.Get("pet.found.title", _texts.Get($"cosmetics.{found.Species}.title")),
+                string.Join(", ", found.Items)))),
             events.Subscribe<CoinsEarned>(_ => OnUi(RefreshBalance)),
             events.Subscribe<CoinsSpent>(_ => OnUi(RefreshBalance)),
             events.Subscribe<CoinsRefunded>(_ => OnUi(RefreshBalance)),
@@ -165,6 +170,13 @@ internal sealed class CosmeticsScreen : IDisposable
                     break;
                 case CosmeticSlot.Pet:
                     assets.Register(sprite, item.Frames("idle"), item.Fps);
+
+                    // Картинки возрастов: «cosmetic:pet.cat@baby».
+                    foreach (var animation in item.Animations.Keys.Where(name => name.EndsWith(".idle", StringComparison.Ordinal)))
+                    {
+                        assets.Register($"{sprite}@{animation[..^".idle".Length]}", item.Frames(animation), item.Fps);
+                    }
+
                     break;
                 default:
                     assets.Register(sprite, item.Frames(CosmeticItem.DefaultAnimation), item.Fps);
@@ -187,8 +199,8 @@ internal sealed class CosmeticsScreen : IDisposable
 
     private void Granted(CosmeticGranted granted)
     {
-        // Содержимое сундука показывает своё уведомление.
-        if (!_designReady() || granted.Source.StartsWith("chest", StringComparison.Ordinal))
+        // Содержимое сундука и находки питомца показывают свои уведомления.
+        if (!_designReady() || granted.Source.StartsWith("chest", StringComparison.Ordinal) || granted.Source == "pet")
         {
             return;
         }
@@ -198,6 +210,14 @@ internal sealed class CosmeticsScreen : IDisposable
             _texts.Get("cosmetics.granted.title"),
             _texts.Get("cosmetics.granted.text", _texts.Get($"cosmetics.{granted.Item.Code}.title")),
             "star");
+    }
+
+    private void Toast(ToastKind kind, string title, string text)
+    {
+        if (_designReady())
+        {
+            ToastManager.Show(kind, title, text, "heart");
+        }
     }
 
     /// <summary>Действие в потоке интерфейса. После закрытия экрана запоздавшие события ничего не меняют.</summary>

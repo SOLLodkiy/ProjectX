@@ -184,6 +184,11 @@ public partial class App : Application
             Task.Run(() => _host.Events.Publish(new HardshipTestRequested(hardship == "random" ? null : hardship)));
         }
 
+        if (double.TryParse(options.PetAway, System.Globalization.CultureInfo.InvariantCulture, out var away) && away is > 0 and < 100_000)
+        {
+            Task.Run(() => _host.Events.Publish(new ADHDWindows.Core.Cosmetics.PetFindTestRequested(TimeSpan.FromMinutes(away))));
+        }
+
         if (options.Event is { } randomEvent)
         {
             var parts = randomEvent.Split(':', 2);

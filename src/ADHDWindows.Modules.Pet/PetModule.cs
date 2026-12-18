@@ -17,11 +17,13 @@ namespace ADHDWindows.Modules.Pet;
 
 /// <summary>
 /// Пиксельный питомец рядом с HUD или над панелью задач. Радуется заданиям, покупкам, уровням и пережитым усложнениям,
-/// ест, когда его кормят, и спит, пока человек ничего не делает. Его можно кормить монетками: с порциями он растёт.
+/// ест, когда его кормят, и спит, пока человек ничего не делает. Его можно кормить монетками: с порциями
+/// и со временем вместе он растёт и взрослеет. Характер складывается из привычек игрока, а пока игрока нет, питомец
+/// что-нибудь находит и отдаёт при возвращении (идея 020, PetModule.Life.cs).
 /// Вид питомца — косметика места Pet, которую надевает модуль косметики. Питомец прячется в полноэкранных окнах,
 /// на защищённом экране и пока на экране идёт усложнение или событие. Выключается в настройках.
 /// </summary>
-public sealed class PetModule : IModule
+public sealed partial class PetModule : IModule
 {
     public const string EnabledSetting = "enabled";
     public const string PlaceSetting = "place";
@@ -67,14 +69,18 @@ public sealed class PetModule : IModule
     private int _errors;
 
     public PetModule()
-        : this(TimeProvider.System, new InputActivity().Idle)
+        : this(TimeProvider.System, new InputActivity().Idle, SystemPresence())
     {
     }
 
-    internal PetModule(TimeProvider clock, Func<TimeSpan> idle)
+    /// <param name="clock">Часы.</param>
+    /// <param name="idle">Сколько человек ничего не делал.</param>
+    /// <param name="presence">Присутствие человека. Null — жизнь питомца идёт только по шагам проверок.</param>
+    internal PetModule(TimeProvider clock, Func<TimeSpan> idle, Func<PresenceReading>? presence = null)
     {
         _clock = clock;
         _idle = idle;
+        _presence = presence;
     }
 
     public string Id => "pet";
@@ -210,11 +216,13 @@ public sealed class PetModule : IModule
         events.Publish(new HardshipsRequested());
         events.Publish(new HudBoundsRequested());
         events.Publish(new CosmeticsRequested());
+        StartLife(context);
         Publish();
     }
 
     public void Stop()
     {
+        StopLife();
         OverlayThread? overlay;
         lock (_lock)
         {
@@ -242,7 +250,10 @@ public sealed class PetModule : IModule
                 food,
                 _rules.NextFor(food),
                 _rules.FeedPrice,
-                _mood);
+                _mood,
+                _rules.AgeFor(food).Id,
+                _trait?.Id ?? PetCharacter.None,
+                _rules.GrowthHours);
         }
     }
 
@@ -254,6 +265,7 @@ public sealed class PetModule : IModule
         var context = _context!;
         string? reason = null;
         PetFed? fed = null;
+        PetGrew? grew = null;
         lock (_lock)
         {
             if (_species is null || !_enabled)
@@ -266,12 +278,8 @@ public sealed class PetModule : IModule
             }
             else
             {
-                var before = _rules.LevelFor(_food.GetValueOrDefault(_species.Code));
-                var food = _food.GetValueOrDefault(_species.Code) + 1;
-                _food[_species.Code] = food;
-                context.Saves.Set(FoodKey, new Dictionary<string, long>(_food));
-                var level = _rules.LevelFor(food);
-                fed = new PetFed(_species.Code, _rules.FeedPrice, level, level > before);
+                grew = GrowLocked(_species.Code);
+                fed = new PetFed(_species.Code, _rules.FeedPrice, _rules.LevelFor(_food[_species.Code]), grew is not null);
                 SetMoodLocked(PetMood.Eat, _rules.EatSeconds);
             }
         }
@@ -285,6 +293,7 @@ public sealed class PetModule : IModule
         context.Log.Info($"Питомца покормили: {fed.Species}, уровень {fed.Level}{(fed.Grew ? ", вырос" : string.Empty)}");
         context.Events.Publish(new SaveRequested());
         context.Events.Publish(fed);
+        Announce(grew);
         context.Events.Publish(new PetReacted(PetMood.Eat, "feed"));
         Publish();
         return true;
@@ -315,7 +324,8 @@ public sealed class PetModule : IModule
                 return;
             }
 
-            SetMoodLocked(mood, mood == PetMood.Eat ? _rules.EatSeconds : _rules.HappySeconds);
+            var joy = reason == "quest" && _trait?.Loves == "quests" ? _trait.JoyFactor : 1;
+            SetMoodLocked(mood, mood == PetMood.Eat ? _rules.EatSeconds : _rules.HappySeconds * joy);
         }
 
         _context?.Events.Publish(new PetReacted(mood, reason));
@@ -435,15 +445,20 @@ public sealed class PetModule : IModule
             }
 
             _age += seconds;
-            var frames = _frames.GetValueOrDefault(MoodAnimation(_mood)) ?? _frames.GetValueOrDefault("idle") ?? [];
+            var food = _food.GetValueOrDefault(_species.Code);
+            var animation = MoodAnimation(_mood);
+            var frames = _frames.GetValueOrDefault($"{_rules.AgeFor(food).Id}.{animation}")
+                ?? _frames.GetValueOrDefault(animation)
+                ?? _frames.GetValueOrDefault("idle")
+                ?? [];
             if (frames.Count == 0)
             {
                 return;
             }
 
             var fps = _species.Fps > 0 ? _species.Fps : _rules.Fps;
-            picture = frames[(int)(_age * fps) % frames.Count];
-            scale = _rules.ScaleFor(_food.GetValueOrDefault(_species.Code));
+            picture = frames[(int)(_age * fps * (_trait?.AnimationFactor ?? 1)) % frames.Count];
+            scale = _rules.ScaleFor(food);
             position = Place(picture, scale, seconds);
         }
 
@@ -467,7 +482,7 @@ public sealed class PetModule : IModule
             ? quiet
             : !_screenBusy.IsEmpty ? "screen" : null;
 
-        var asleep = _idle() >= TimeSpan.FromMinutes(_rules.SleepMinutes);
+        var asleep = _idle() >= TimeSpan.FromMinutes(_rules.SleepMinutes * (_trait?.SleepFactor ?? 1));
         if (asleep && _mood == PetMood.Idle)
         {
             _mood = PetMood.Sleep;
@@ -495,7 +510,8 @@ public sealed class PetModule : IModule
                 left = bar.Left + bar.Width + (HudGap * scale);
             }
 
-            return new ScreenPoint(left, bar.Top + bar.Height - height);
+            // Взрослый питомец выше полоски: если HUD у верхнего края, он опускается, а не обрезается.
+            return new ScreenPoint(left, Math.Max(area.Top, bar.Top + bar.Height - height));
         }
 
         // Над панелью задач питомец медленно ходит туда-сюда, а спит и ест на месте.
@@ -507,7 +523,7 @@ public sealed class PetModule : IModule
                 _wanderTarget = _random.NextDouble() * range;
             }
 
-            var step = WanderSpeed * seconds * Math.Sign(_wanderTarget - _wander);
+            var step = WanderSpeed * (_trait?.WalkFactor ?? 1) * seconds * Math.Sign(_wanderTarget - _wander);
             _wander = Math.Abs(_wanderTarget - _wander) <= Math.Abs(step) ? _wanderTarget : _wander + step;
         }
 

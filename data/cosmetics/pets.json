@@ -1,5 +1,6 @@
 {
   // Питомцы 16×16. Анимации: idle — обычная, happy — радость, eat — еда, sleep — сон; кадры по fps в секунду.
+  // Питомец растёт: baby.idle и другие baby.* — малыш, adult.* — взрослый, без приставки — подросток. Возрасты по уровням — в pet.json.
   // starter — есть с начала, unlockLevel — открывается на уровне, chest — может выпасть из сундука, price — цена в магазине.
   "items": [
     { "code": "pet.blob", "rarity": "common", "price": 0, "chest": false, "starter": true, "fps": 3, "animations": {
@@ -18,6 +19,38 @@
       "sleep": [
         ["...........TT", "............T", ".", ".", ".", "......KKKK", "....KKGGGGKK", "...KGGTGGGGGK", "..KGGTGGGGGGGK", "..KGGGGGGGGGGK", ".KGGGKGGGGKGGGK", ".KGGGGGGGGGGGGK", ".KGGGGGGGGGGGgK", ".KgGGGGGGGGGggK", "..KggggggggggK", "...KKKKKKKKKK"],
         ["............TTT", ".............T", ".", ".", ".", "......KKKK", "....KKGGGGKK", "...KGGTGGGGGK", "..KGGTGGGGGGGK", "..KGGGGGGGGGGK", ".KGGGKGGGGKGGGK", ".KGGGGGGGGGGGGK", ".KGGGGGGGGGGGgK", ".KgGGGGGGGGGggK", "..KggggggggggK", "...KKKKKKKKKK"]
+      ],
+      "baby.idle": [
+        ["............", ".", "......KK", ".....KGK", "...KKGGKK", "..KGTGGGGK", ".KGTGGGGGGK", ".KGKGGGGKGK", ".KGKGGGGKGK", ".KgGGGGGGgK", "..KKKKKKKK"],
+        ["............", ".", "......KK", ".....KGK", "...KKGGKK", "..KGTGGGGK", ".KGTGGGGGGK", ".KGGGGGGGGK", ".KGKGGGGKGK", ".KgGGGGGGgK", "..KKKKKKKK"]
+      ],
+      "baby.happy": [
+        ["......KK....", ".....KGK", "...KKGGKK", "..KGTGGGGK", ".KGTGGGGGGK", ".KGKGGGGKGK", ".KGGGGGGGGK", ".KgGGRRGGgK", "..KKKKKKKK", ".", "."],
+        ["............", ".", "......KK", ".....KGK", "...KKGGKK", "..KGTGGGGK", ".KGTGGGGGGK", ".KGKGGGGKGK", ".KGGGGGGGGK", ".KgGGRRGGgK", "..KKKKKKKK"]
+      ],
+      "baby.eat": [
+        ["............", ".", "......KK", ".....KGK", "...KKGGKK", "..KGTGGGGK", ".KGTGGGGGGK", ".KGKGGGGKGK", ".KGKGGGGKGK", ".KgGGKKGGgK", "..KKKKKKKK"],
+        ["............", ".", "......KK", ".....KGK", "...KKGGKK", "..KGTGGGGK", ".KGTGGGGGGK", ".KGKGGGGKGK", ".KGKGGGGKGK", ".KgGGRRGGgK", "..KKKKKKKK"]
+      ],
+      "baby.sleep": [
+        [".........TT.", "..........T", "......KK", ".....KGK", "...KKGGKK", "..KGTGGGGK", ".KGTGGGGGGK", ".KGGGGGGGGK", ".KGKGGGGKGK", ".KgGGGGGGgK", "..KKKKKKKK"],
+        [".........TTT", "...........T", "......KK", ".....KGK", "...KKGGKK", "..KGTGGGGK", ".KGTGGGGGGK", ".KGGGGGGGGK", ".KGKGGGGKGK", ".KgGGGGGGgK", "..KKKKKKKK"]
+      ],
+      "adult.idle": [
+        ["....................", ".", "......K..KK..K", ".....KYKKYYKKYK", ".....KYYYRRYYYK", ".....KOOOOOOOOK", "....KKGGGGGGGGKK", "...KGGTTGGGGGGGGK", "..KGGTTGGGGGGGGGGK", "..KGGGGGGGGGGGGGGK", ".KGGGGKGGGGGGKGGGGK", ".KGGGGKGGGGGGKGGGGK", ".KGGGNGGGGGGGGNGGGK", ".KGGGGGGGGGGGGGGGGK", ".KgGGGGGGGGGGGGGGgK", ".KggGGGGGGGGGGGGggK", "..KggggggggggggggK", "...KKKKKKKKKKKKKK"],
+        ["....................", ".", "......K..KK..K", ".....KYKKYYKKYK", ".....KYYYRRYYYK", ".....KOOOOOOOOK", "....KKGGGGGGGGKK", "...KGGTTGGGGGGGGK", "..KGGTTGGGGGGGGGGK", "..KGGGGGGGGGGGGGGK", ".KGGGGGGGGGGGGGGGGK", ".KGGGGKGGGGGGKGGGGK", ".KGGGNGGGGGGGGNGGGK", ".KGGGGGGGGGGGGGGGGK", ".KgGGGGGGGGGGGGGGgK", ".KggGGGGGGGGGGGGggK", "..KggggggggggggggK", "...KKKKKKKKKKKKKK"]
+      ],
+      "adult.happy": [
+        ["......K..KK..K......", ".....KYKKYYKKYK", ".....KYYYRRYYYK", ".....KOOOOOOOOK", "....KKGGGGGGGGKK", "...KGGTTGGGGGGGGK", "..KGGTTGGGGGGGGGGK", "..KGGGGGGGGGGGGGGK", ".KGGGGKGGGGGGKGGGGK", ".KGGGGGGGGGGGGGGGGK", ".KGGGNGGGGGGGGNGGGK", ".KGGGGGGGRRGGGGGGGK", ".KgGGGGGGGGGGGGGGgK", ".KggGGGGGGGGGGGGggK", "..KggggggggggggggK", "...KKKKKKKKKKKKKK", ".", "."],
+        ["....................", ".", "......K..KK..K", ".....KYKKYYKKYK", ".....KYYYRRYYYK", ".....KOOOOOOOOK", "....KKGGGGGGGGKK", "...KGGTTGGGGGGGGK", "..KGGTTGGGGGGGGGGK", "..KGGGGGGGGGGGGGGK", ".KGGGGKGGGGGGKGGGGK", ".KGGGGGGGGGGGGGGGGK", ".KGGGNGGGGGGGGNGGGK", ".KGGGGGGGRRGGGGGGGK", ".KgGGGGGGGGGGGGGGgK", ".KggGGGGGGGGGGGGggK", "..KggggggggggggggK", "...KKKKKKKKKKKKKK"]
+      ],
+      "adult.eat": [
+        ["....................", ".", "......K..KK..K", ".....KYKKYYKKYK", ".....KYYYRRYYYK", ".....KOOOOOOOOK", "....KKGGGGGGGGKK", "...KGGTTGGGGGGGGK", "..KGGTTGGGGGGGGGGK", "..KGGGGGGGGGGGGGGK", ".KGGGGKGGGGGGKGGGGK", ".KGGGGKGGGGGGKGGGGK", ".KGGGNGGGGGGGGNGGGK", ".KGGGGGGGKKGGGGGGGK", ".KgGGGGGGGGGGGGGGgK", ".KggGGGGGGGGGGGGggK", "..KggggggggggggggK", "...KKKKKKKKKKKKKK"],
+        ["....................", ".", "......K..KK..K", ".....KYKKYYKKYK", ".....KYYYRRYYYK", ".....KOOOOOOOOK", "....KKGGGGGGGGKK", "...KGGTTGGGGGGGGK", "..KGGTTGGGGGGGGGGK", "..KGGGGGGGGGGGGGGK", ".KGGGGKGGGGGGKGGGGK", ".KGGGGKGGGGGGKGGGGK", ".KGGGNGGGGGGGGNGGGK", ".KGGGGGGGRRGGGGGGGK", ".KgGGGGGGGGGGGGGGgK", ".KggGGGGGGGGGGGGggK", "..KggggggggggggggK", "...KKKKKKKKKKKKKK"]
+      ],
+      "adult.sleep": [
+        [".................TT.", "..................T", "......K..KK..K", ".....KYKKYYKKYK", ".....KYYYRRYYYK", ".....KOOOOOOOOK", "....KKGGGGGGGGKK", "...KGGTTGGGGGGGGK", "..KGGTTGGGGGGGGGGK", "..KGGGGGGGGGGGGGGK", ".KGGGGGGGGGGGGGGGGK", ".KGGGGKGGGGGGKGGGGK", ".KGGGNGGGGGGGGNGGGK", ".KGGGGGGGGGGGGGGGGK", ".KgGGGGGGGGGGGGGGgK", ".KggGGGGGGGGGGGGggK", "..KggggggggggggggK", "...KKKKKKKKKKKKKK"],
+        [".................TTT", "...................T", "......K..KK..K", ".....KYKKYYKKYK", ".....KYYYRRYYYK", ".....KOOOOOOOOK", "....KKGGGGGGGGKK", "...KGGTTGGGGGGGGK", "..KGGTTGGGGGGGGGGK", "..KGGGGGGGGGGGGGGK", ".KGGGGGGGGGGGGGGGGK", ".KGGGGKGGGGGGKGGGGK", ".KGGGNGGGGGGGGNGGGK", ".KGGGGGGGGGGGGGGGGK", ".KgGGGGGGGGGGGGGGgK", ".KggGGGGGGGGGGGGggK", "..KggggggggggggggK", "...KKKKKKKKKKKKKK"]
       ]
     } },
     { "code": "pet.cat", "rarity": "rare", "price": 900, "chest": true, "fps": 3, "animations": {
@@ -36,6 +69,38 @@
       "sleep": [
         ["...........TT", "............T", ".", ".", "...K.......K", "..KMK.....KMK", "..KNMKKKKKMNK", "..KMMMMMMMMMK", ".KMMMMMMMMMMMK", ".KMMKMMMMMKMMK", ".KMMMMMNMMMMMK", "..KMMMWMMWMMK", "..KMMMMMMMMMK.KK", "..KLMMMMMMMLKKMK", "..KLLKLLLKLLKKK", "...KKK.KKK.KK"],
         ["............TTT", ".............T", ".", ".", "...K.......K", "..KMK.....KMK", "..KNMKKKKKMNK", "..KMMMMMMMMMK", ".KMMMMMMMMMMMK", ".KMMKMMMMMKMMK", ".KMMMMMNMMMMMK", "..KMMMWMMWMMK", "..KMMMMMMMMMK.KK", "..KLMMMMMMMLKKMK", "..KLLKLLLKLLKKK", "...KKK.KKK.KK"]
+      ],
+      "baby.idle": [
+        ["............", ".", "..K.....K", ".KMK...KMK", ".KNMKKKMNK", ".KMMMMMMMK", "KMMKMMMKMMK", "KMMKMMMKMMK", "KMMMMNMMMMK", ".KMMWMWMMK", "..KMMMMMK.K", "..KLMMMLKKK", "...KK.KK"],
+        ["............", ".", "..K.....K", ".KMK...KMK", ".KNMKKKMNK", ".KMMMMMMMK", "KMMMMMMMMMK", "KMMKMMMKMMK", "KMMMMNMMMMK", ".KMMWMWMMK", "..KMMMMMK.K", "..KLMMMLKKK", "...KK.KK"]
+      ],
+      "baby.happy": [
+        ["..K.....K...", ".KMK...KMK", ".KNMKKKMNK", ".KMMMMMMMK", "KMMKMMMKMMK", "KMMMMMMMMMK", "KMMMMNMMMMK", ".KMMWRWMMK", "..KMMMMMK.K", "..KLMMMLKKK", "...KK.KK", ".", "."],
+        ["............", ".", "..K.....K", ".KMK...KMK", ".KNMKKKMNK", ".KMMMMMMMK", "KMMKMMMKMMK", "KMMMMMMMMMK", "KMMMMNMMMMK", ".KMMWRWMMK", "..KMMMMMK.K", "..KLMMMLKKK", "...KK.KK"]
+      ],
+      "baby.eat": [
+        ["............", ".", "..K.....K", ".KMK...KMK", ".KNMKKKMNK", ".KMMMMMMMK", "KMMKMMMKMMK", "KMMKMMMKMMK", "KMMMMNMMMMK", ".KMMWKWMMK", "..KMMMMMK.K", "..KLMMMLKKK", "...KK.KK"],
+        ["............", ".", "..K.....K", ".KMK...KMK", ".KNMKKKMNK", ".KMMMMMMMK", "KMMKMMMKMMK", "KMMKMMMKMMK", "KMMMMNMMMMK", ".KMMWRWMMK", "..KMMMMMK.K", "..KLMMMLKKK", "...KK.KK"]
+      ],
+      "baby.sleep": [
+        [".........TT.", "..........T", "..K.....K", ".KMK...KMK", ".KNMKKKMNK", ".KMMMMMMMK", "KMMMMMMMMMK", "KMMKMMMKMMK", "KMMMMNMMMMK", ".KMMWMWMMK", "..KMMMMMK.K", "..KLMMMLKKK", "...KK.KK"],
+        [".........TTT", "...........T", "..K.....K", ".KMK...KMK", ".KNMKKKMNK", ".KMMMMMMMK", "KMMMMMMMMMK", "KMMKMMMKMMK", "KMMMMNMMMMK", ".KMMWMWMMK", "..KMMMMMK.K", "..KLMMMLKKK", "...KK.KK"]
+      ],
+      "adult.idle": [
+        ["....................", ".", "...K.........K", "..KMK.......KMK", "..KNMK.....KMNK", "..KNMMKKKKKMMNK", "..KMMLMMLMMLMMK", ".KMMMMMMMMMMMMMK", ".KMMMKMMMMMKMMMK", ".KMMMKMMMMMKMMMK", ".KWMMMMMNMMMMMWK", "..KWMMMWMWMMMWK", "...KRRRRRRRRRK", "...KMMMKYKMMMK..KK", "..KMMMMMKMMMMMK.KMK", "..KMMWWWWWWWMMKKMMK", "..KLMMWWWWWMMLKMMK", "..KLLMKMMMKMLLKMK", "..KKWWKKKKKWWKKK", "...KKKK...KKKK"],
+        ["....................", ".", "...K.........K", "..KMK.......KMK", "..KNMK.....KMNK", "..KNMMKKKKKMMNK", "..KMMLMMLMMLMMK", ".KMMMMMMMMMMMMMK", ".KMMMMMMMMMMMMMK", ".KMMMKMMMMMKMMMK", ".KWMMMMMNMMMMMWK", "..KWMMMWMWMMMWK", "...KRRRRRRRRRK", "...KMMMKYKMMMK..KK", "..KMMMMMKMMMMMK.KMK", "..KMMWWWWWWWMMKKMMK", "..KLMMWWWWWMMLKMMK", "..KLLMKMMMKMLLKMK", "..KKWWKKKKKWWKKK", "...KKKK...KKKK"]
+      ],
+      "adult.happy": [
+        ["...K.........K......", "..KMK.......KMK", "..KNMK.....KMNK", "..KNMMKKKKKMMNK", "..KMMLMMLMMLMMK", ".KMMMMMMMMMMMMMK", ".KMMMKMMMMMKMMMK", ".KMMMMMMMMMMMMMK", ".KWMMMMMNMMMMMWK", "..KWMMMWRWMMMWK", "...KRRRRRRRRRK", "...KMMMKYKMMMK..KK", "..KMMMMMKMMMMMK.KMK", "..KMMWWWWWWWMMKKMMK", "..KLMMWWWWWMMLKMMK", "..KLLMKMMMKMLLKMK", "..KKWWKKKKKWWKKK", "...KKKK...KKKK", ".", "."],
+        ["....................", ".", "...K.........K", "..KMK.......KMK", "..KNMK.....KMNK", "..KNMMKKKKKMMNK", "..KMMLMMLMMLMMK", ".KMMMMMMMMMMMMMK", ".KMMMKMMMMMKMMMK", ".KMMMMMMMMMMMMMK", ".KWMMMMMNMMMMMWK", "..KWMMMWRWMMMWK", "...KRRRRRRRRRK", "...KMMMKYKMMMK..KK", "..KMMMMMKMMMMMK.KMK", "..KMMWWWWWWWMMKKMMK", "..KLMMWWWWWMMLKMMK", "..KLLMKMMMKMLLKMK", "..KKWWKKKKKWWKKK", "...KKKK...KKKK"]
+      ],
+      "adult.eat": [
+        ["....................", ".", "...K.........K", "..KMK.......KMK", "..KNMK.....KMNK", "..KNMMKKKKKMMNK", "..KMMLMMLMMLMMK", ".KMMMMMMMMMMMMMK", ".KMMMKMMMMMKMMMK", ".KMMMKMMMMMKMMMK", ".KWMMMMMNMMMMMWK", "..KWMMMWKWMMMWK", "...KRRRRRRRRRK", "...KMMMKYKMMMK..KK", "..KMMMMMKMMMMMK.KMK", "..KMMWWWWWWWMMKKMMK", "..KLMMWWWWWMMLKMMK", "..KLLMKMMMKMLLKMK", "..KKWWKKKKKWWKKK", "...KKKK...KKKK"],
+        ["....................", ".", "...K.........K", "..KMK.......KMK", "..KNMK.....KMNK", "..KNMMKKKKKMMNK", "..KMMLMMLMMLMMK", ".KMMMMMMMMMMMMMK", ".KMMMKMMMMMKMMMK", ".KMMMKMMMMMKMMMK", ".KWMMMMMNMMMMMWK", "..KWMMMWRWMMMWK", "...KRRRRRRRRRK", "...KMMMKYKMMMK..KK", "..KMMMMMKMMMMMK.KMK", "..KMMWWWWWWWMMKKMMK", "..KLMMWWWWWMMLKMMK", "..KLLMKMMMKMLLKMK", "..KKWWKKKKKWWKKK", "...KKKK...KKKK"]
+      ],
+      "adult.sleep": [
+        [".................TT.", "..................T", "...K.........K", "..KMK.......KMK", "..KNMK.....KMNK", "..KNMMKKKKKMMNK", "..KMMLMMLMMLMMK", ".KMMMMMMMMMMMMMK", ".KMMMMMMMMMMMMMK", ".KMMMKMMMMMKMMMK", ".KWMMMMMNMMMMMWK", "..KWMMMWMWMMMWK", "...KRRRRRRRRRK", "...KMMMKYKMMMK..KK", "..KMMMMMKMMMMMK.KMK", "..KMMWWWWWWWMMKKMMK", "..KLMMWWWWWMMLKMMK", "..KLLMKMMMKMLLKMK", "..KKWWKKKKKWWKKK", "...KKKK...KKKK"],
+        [".................TTT", "...................T", "...K.........K", "..KMK.......KMK", "..KNMK.....KMNK", "..KNMMKKKKKMMNK", "..KMMLMMLMMLMMK", ".KMMMMMMMMMMMMMK", ".KMMMMMMMMMMMMMK", ".KMMMKMMMMMKMMMK", ".KWMMMMMNMMMMMWK", "..KWMMMWMWMMMWK", "...KRRRRRRRRRK", "...KMMMKYKMMMK..KK", "..KMMMMMKMMMMMK.KMK", "..KMMWWWWWWWMMKKMMK", "..KLMMWWWWWMMLKMMK", "..KLLMKMMMKMLLKMK", "..KKWWKKKKKWWKKK", "...KKKK...KKKK"]
       ]
     } },
     { "code": "pet.fox", "rarity": "epic", "price": 0, "chest": false, "unlockLevel": 10, "fps": 3, "animations": {
@@ -54,6 +119,38 @@
       "sleep": [
         ["...........TT", "............T", ".", "..K.........K", ".KOK.......KOK", ".KOOK.....KOOK", ".KOOOKKKKKOOOK", ".KOOOOOOOOOOOK", "KOOOOOOOOOOOOOK", "KOOKOOOOOOOKOOK", ".KTTOOOKOOOTTK", "..KTTTTOOTTTK", "...KOOTTTTOOK.KK", "...KOOOOOOOOKKOK", "....KBKKKKBKKTK", "....KK....KK.K"],
         ["............TTT", ".............T", ".", "..K.........K", ".KOK.......KOK", ".KOOK.....KOOK", ".KOOOKKKKKOOOK", ".KOOOOOOOOOOOK", "KOOOOOOOOOOOOOK", "KOOKOOOOOOOKOOK", ".KTTOOOKOOOTTK", "..KTTTTOOTTTK", "...KOOTTTTOOK.KK", "...KOOOOOOOOKKOK", "....KBKKKKBKKTK", "....KK....KK.K"]
+      ],
+      "baby.idle": [
+        ["............", ".", ".K.......K", "KOK.....KOK", "KOOKKKKKOOK", "KOOOOOOOOOK", "KOKOOOOOKOK", "KOKOOOOOKOK", "KTTOOKOOTTK", ".KTTTTTTTK", "..KOTTTOK.KK", "..KOOOOOKKTK", "...KB.BK.KK"],
+        ["............", ".", ".K.......K", "KOK.....KOK", "KOOKKKKKOOK", "KOOOOOOOOOK", "KOOOOOOOOOK", "KOKOOOOOKOK", "KTTOOKOOTTK", ".KTTTTTTTK", "..KOTTTOK.KK", "..KOOOOOKKTK", "...KB.BK.KK"]
+      ],
+      "baby.happy": [
+        [".K.......K..", "KOK.....KOK", "KOOKKKKKOOK", "KOOOOOOOOOK", "KOKOOOOOKOK", "KOOOOOOOOOK", "KTTOOKOOTTK", ".KTTTRTTTK", "..KOTTTOK.KK", "..KOOOOOKKTK", "...KB.BK.KK", ".", "."],
+        ["............", ".", ".K.......K", "KOK.....KOK", "KOOKKKKKOOK", "KOOOOOOOOOK", "KOKOOOOOKOK", "KOOOOOOOOOK", "KTTOOKOOTTK", ".KTTTRTTTK", "..KOTTTOK.KK", "..KOOOOOKKTK", "...KB.BK.KK"]
+      ],
+      "baby.eat": [
+        ["............", ".", ".K.......K", "KOK.....KOK", "KOOKKKKKOOK", "KOOOOOOOOOK", "KOKOOOOOKOK", "KOKOOOOOKOK", "KTTOOKOOTTK", ".KTTTKTTTK", "..KOTTTOK.KK", "..KOOOOOKKTK", "...KB.BK.KK"],
+        ["............", ".", ".K.......K", "KOK.....KOK", "KOOKKKKKOOK", "KOOOOOOOOOK", "KOKOOOOOKOK", "KOKOOOOOKOK", "KTTOOKOOTTK", ".KTTTRTTTK", "..KOTTTOK.KK", "..KOOOOOKKTK", "...KB.BK.KK"]
+      ],
+      "baby.sleep": [
+        [".........TT.", "..........T", ".K.......K", "KOK.....KOK", "KOOKKKKKOOK", "KOOOOOOOOOK", "KOOOOOOOOOK", "KOKOOOOOKOK", "KTTOOKOOTTK", ".KTTTTTTTK", "..KOTTTOK.KK", "..KOOOOOKKTK", "...KB.BK.KK"],
+        [".........TTT", "...........T", ".K.......K", "KOK.....KOK", "KOOKKKKKOOK", "KOOOOOOOOOK", "KOOOOOOOOOK", "KOKOOOOOKOK", "KTTOOKOOTTK", ".KTTTTTTTK", "..KOTTTOK.KK", "..KOOOOOKKTK", "...KB.BK.KK"]
+      ],
+      "adult.idle": [
+        [".....................", ".", "..K...........K", ".KOK.........KOK", ".KOBK.......KBOK", ".KOBOK.....KOBOK", ".KOOOOKKKKKOOOOK", ".KOOOOOOOOOOOOOK", "KOOOKOOOOOOOKOOOK", "KOOOKOOOOOOOKOOOK", "KTTTOOOOKOOOOTTTK", ".KTTTTOOTOOTTTTK", "..KKTTTTTTTTTKK", "...KCCCCCCCCCK...KK", "...KcCCCcCCCcK..KOOK", "..KOOOTTTTTOOOK.KOOOK", "..KOOOTTTTTOOOKKOOOTK", "..KOOOOTTTOOOOKOOTTK", "..KBBKKOOOKKBBKTTTK", "...KK..KKK..KK.KKK"],
+        [".....................", ".", "..K...........K", ".KOK.........KOK", ".KOBK.......KBOK", ".KOBOK.....KOBOK", ".KOOOOKKKKKOOOOK", ".KOOOOOOOOOOOOOK", "KOOOOOOOOOOOOOOOK", "KOOOKOOOOOOOKOOOK", "KTTTOOOOKOOOOTTTK", ".KTTTTOOTOOTTTTK", "..KKTTTTTTTTTKK", "...KCCCCCCCCCK...KK", "...KcCCCcCCCcK..KOOK", "..KOOOTTTTTOOOK.KOOOK", "..KOOOTTTTTOOOKKOOOTK", "..KOOOOTTTOOOOKOOTTK", "..KBBKKOOOKKBBKTTTK", "...KK..KKK..KK.KKK"]
+      ],
+      "adult.happy": [
+        ["..K...........K......", ".KOK.........KOK", ".KOBK.......KBOK", ".KOBOK.....KOBOK", ".KOOOOKKKKKOOOOK", ".KOOOOOOOOOOOOOK", "KOOOKOOOOOOOKOOOK", "KOOOOOOOOOOOOOOOK", "KTTTOOOOKOOOOTTTK", ".KTTTTOOROOTTTTK", "..KKTTTTTTTTTKK", "...KCCCCCCCCCK...KK", "...KcCCCcCCCcK..KOOK", "..KOOOTTTTTOOOK.KOOOK", "..KOOOTTTTTOOOKKOOOTK", "..KOOOOTTTOOOOKOOTTK", "..KBBKKOOOKKBBKTTTK", "...KK..KKK..KK.KKK", ".", "."],
+        [".....................", ".", "..K...........K", ".KOK.........KOK", ".KOBK.......KBOK", ".KOBOK.....KOBOK", ".KOOOOKKKKKOOOOK", ".KOOOOOOOOOOOOOK", "KOOOKOOOOOOOKOOOK", "KOOOOOOOOOOOOOOOK", "KTTTOOOOKOOOOTTTK", ".KTTTTOOROOTTTTK", "..KKTTTTTTTTTKK", "...KCCCCCCCCCK...KK", "...KcCCCcCCCcK..KOOK", "..KOOOTTTTTOOOK.KOOOK", "..KOOOTTTTTOOOKKOOOTK", "..KOOOOTTTOOOOKOOTTK", "..KBBKKOOOKKBBKTTTK", "...KK..KKK..KK.KKK"]
+      ],
+      "adult.eat": [
+        [".....................", ".", "..K...........K", ".KOK.........KOK", ".KOBK.......KBOK", ".KOBOK.....KOBOK", ".KOOOOKKKKKOOOOK", ".KOOOOOOOOOOOOOK", "KOOOKOOOOOOOKOOOK", "KOOOKOOOOOOOKOOOK", "KTTTOOOOKOOOOTTTK", ".KTTTTOOKOOTTTTK", "..KKTTTTTTTTTKK", "...KCCCCCCCCCK...KK", "...KcCCCcCCCcK..KOOK", "..KOOOTTTTTOOOK.KOOOK", "..KOOOTTTTTOOOKKOOOTK", "..KOOOOTTTOOOOKOOTTK", "..KBBKKOOOKKBBKTTTK", "...KK..KKK..KK.KKK"],
+        [".....................", ".", "..K...........K", ".KOK.........KOK", ".KOBK.......KBOK", ".KOBOK.....KOBOK", ".KOOOOKKKKKOOOOK", ".KOOOOOOOOOOOOOK", "KOOOKOOOOOOOKOOOK", "KOOOKOOOOOOOKOOOK", "KTTTOOOOKOOOOTTTK", ".KTTTTOOROOTTTTK", "..KKTTTTTTTTTKK", "...KCCCCCCCCCK...KK", "...KcCCCcCCCcK..KOOK", "..KOOOTTTTTOOOK.KOOOK", "..KOOOTTTTTOOOKKOOOTK", "..KOOOOTTTOOOOKOOTTK", "..KBBKKOOOKKBBKTTTK", "...KK..KKK..KK.KKK"]
+      ],
+      "adult.sleep": [
+        ["..................TT.", "...................T", "..K...........K", ".KOK.........KOK", ".KOBK.......KBOK", ".KOBOK.....KOBOK", ".KOOOOKKKKKOOOOK", ".KOOOOOOOOOOOOOK", "KOOOOOOOOOOOOOOOK", "KOOOKOOOOOOOKOOOK", "KTTTOOOOKOOOOTTTK", ".KTTTTOOTOOTTTTK", "..KKTTTTTTTTTKK", "...KCCCCCCCCCK...KK", "...KcCCCcCCCcK..KOOK", "..KOOOTTTTTOOOK.KOOOK", "..KOOOTTTTTOOOKKOOOTK", "..KOOOOTTTOOOOKOOTTK", "..KBBKKOOOKKBBKTTTK", "...KK..KKK..KK.KKK"],
+        ["..................TTT", "....................T", "..K...........K", ".KOK.........KOK", ".KOBK.......KBOK", ".KOBOK.....KOBOK", ".KOOOOKKKKKOOOOK", ".KOOOOOOOOOOOOOK", "KOOOOOOOOOOOOOOOK", "KOOOKOOOOOOOKOOOK", "KTTTOOOOKOOOOTTTK", ".KTTTTOOTOOTTTTK", "..KKTTTTTTTTTKK", "...KCCCCCCCCCK...KK", "...KcCCCcCCCcK..KOOK", "..KOOOTTTTTOOOK.KOOOK", "..KOOOTTTTTOOOKKOOOTK", "..KOOOOTTTOOOOKOOTTK", "..KBBKKOOOKKBBKTTTK", "...KK..KKK..KK.KKK"]
       ]
     } },
     { "code": "pet.dragon", "rarity": "legendary", "price": 0, "chest": true, "fps": 4, "animations": {
@@ -72,6 +169,38 @@
       "sleep": [
         ["...........TT", "............T", "..KK.......KK", "..KYK.....KYK", "...KKKKKKKKK", "..KGGGGGGGGGK", ".KGGGGGGGGGGGK", ".KGGKGGGGGKGGK", "KVKGGGGGGGGGKVK", "KVVKGGgGGgGGKVVK", "KVVKGOOOOOOGKVVK", ".KKKGOOOOOOGKKK", "...KGGOOOOGGK.KK", "...KGGGGGGGGKKGK", "....KKgKKgKKK.K", ".....KK..KK"],
         ["............TTT", ".............T", "..KK.......KK", "..KYK.....KYK", "...KKKKKKKKK", "..KGGGGGGGGGK", ".KGGGGGGGGGGGK", ".KGGKGGGGGKGGK", "KVKGGGGGGGGGKVK", "KVVKGGgGGgGGKVVK", "KVVKGOOOOOOGKVVK", ".KKKGOOOOOOGKKK", "...KGGOOOOGGK.KK", "...KGGGGGGGGKKGK", "....KKgKKgKKK.K", ".....KK..KK"]
+      ],
+      "baby.idle": [
+        ["............", ".", "..K.....K", ".KYKKKKKYK", ".KGGGGGGGK", "KGGKGGGKGGK", "KGGKGGGKGGK", "KGGGGGGGGGK", "KGGgGGGgGGK", "KTTKTTTKTTK", "KTTTTTTTTTK", "KTMTTTTTTTK", ".KTTTTTMTK", "..KKKKKKK"],
+        ["............", ".", "..K.....K", ".KYKKKKKYK", ".KGGGGGGGK", "KGGGGGGGGGK", "KGGKGGGKGGK", "KGGGGGGGGGK", "KGGgGGGgGGK", "KTTKTTTKTTK", "KTTTTTTTTTK", "KTMTTTTTTTK", ".KTTTTTMTK", "..KKKKKKK"]
+      ],
+      "baby.happy": [
+        ["..K.....K...", ".KYKKKKKYK", ".KGGGGGGGK", "KGGKGGGKGGK", "KGGGGGGGGGK", "KGGGGGGGGGK", "KGGgGRGgGGK", "KTTKTTTKTTK", "KTTTTTTTTTK", "KTMTTTTTTTK", ".KTTTTTMTK", "..KKKKKKK", ".", "."],
+        ["............", ".", "..K.....K", ".KYKKKKKYK", ".KGGGGGGGK", "KGGKGGGKGGK", "KGGGGGGGGGK", "KGGGGGGGGGK", "KGGgGRGgGGK", "KTTKTTTKTTK", "KTTTTTTTTTK", "KTMTTTTTTTK", ".KTTTTTMTK", "..KKKKKKK"]
+      ],
+      "baby.eat": [
+        ["............", ".", "..K.....K", ".KYKKKKKYK", ".KGGGGGGGK", "KGGKGGGKGGK", "KGGKGGGKGGK", "KGGGGGGGGGK", "KGGgGKGgGGK", "KTTKTTTKTTK", "KTTTTTTTTTK", "KTMTTTTTTTK", ".KTTTTTMTK", "..KKKKKKK"],
+        ["............", ".", "..K.....K", ".KYKKKKKYK", ".KGGGGGGGK", "KGGKGGGKGGK", "KGGKGGGKGGK", "KGGGGGGGGGK", "KGGgGRGgGGK", "KTTKTTTKTTK", "KTTTTTTTTTK", "KTMTTTTTTTK", ".KTTTTTMTK", "..KKKKKKK"]
+      ],
+      "baby.sleep": [
+        [".........TT.", "..........T", "..K.....K", ".KYKKKKKYK", ".KGGGGGGGK", "KGGGGGGGGGK", "KGGKGGGKGGK", "KGGGGGGGGGK", "KGGgGGGgGGK", "KTTKTTTKTTK", "KTTTTTTTTTK", "KTMTTTTTTTK", ".KTTTTTMTK", "..KKKKKKK"],
+        [".........TTT", "...........T", "..K.....K", ".KYKKKKKYK", ".KGGGGGGGK", "KGGGGGGGGGK", "KGGKGGGKGGK", "KGGGGGGGGGK", "KGGgGGGgGGK", "KTTKTTTKTTK", "KTTTTTTTTTK", "KTMTTTTTTTK", ".KTTTTTMTK", "..KKKKKKK"]
+      ],
+      "adult.idle": [
+        [".....................", ".", ".....KK.......KK", "....KYYK.....KYYK", ".....KYKKKKKKKYK", "....KGGGGGGGGGGGK", "...KGGGGGGGGGGGGGK", "...KGGGKGGGGGKGGGK", "...KGGGKGGGGGKGGGK", "KK.KGGGGGGGGGGGGGK.KK", "KVKKGGGgGGGGGgGGGKKVK", "KVVKKGGGGGGGGGGGKKVVK", "KVVVKKKKKKKKKKKKKVVVK", "KVVVKGOOOOOOOOOGKVVVK", "KVVKKGOOOOOOOOOGKKVVK", "KVK.KGGOOOOOOOGGK.KVK", ".K..KGGGOOOOOGGGK..K", "....KGGGGGGGGGGGKKKGK", "....KgGKKGGGKKGgKGGK", ".....KK..KKK..KKKKK"],
+        [".....................", ".", ".....KK.......KK", "....KYYK.....KYYK", ".....KYKKKKKKKYK", "....KGGGGGGGGGGGK", "...KGGGGGGGGGGGGGK", "...KGGGGGGGGGGGGGK", "...KGGGKGGGGGKGGGK", "KK.KGGGGGGGGGGGGGK.KK", "KVKKGGGgGGGGGgGGGKKVK", "KVVKKGGGGGGGGGGGKKVVK", "KVVVKKKKKKKKKKKKKVVVK", "KVVVKGOOOOOOOOOGKVVVK", "KVVKKGOOOOOOOOOGKKVVK", "KVK.KGGOOOOOOOGGK.KVK", ".K..KGGGOOOOOGGGK..K", "....KGGGGGGGGGGGKKKGK", "....KgGKKGGGKKGgKGGK", ".....KK..KKK..KKKKK"]
+      ],
+      "adult.happy": [
+        [".....KK.......KK.....", "....KYYK.....KYYK", ".....KYKKKKKKKYK", "....KGGGGGGGGGGGK", "...KGGGGGGGGGGGGGK", "...KGGGKGGGGGKGGGK", "...KGGGGGGGGGGGGGK", "KK.KGGGGGGGGGGGGGK.KK", "KVKKGGGgGGGGGgGGGKKVK", "KVVKKGGGGGRGGGGGKKVVK", "KVVVKKKKKKKKKKKKKVVVK", "KVVVKGOOOOOOOOOGKVVVK", "KVVKKGOOOOOOOOOGKKVVK", "KVK.KGGOOOOOOOGGK.KVK", ".K..KGGGOOOOOGGGK..K", "....KGGGGGGGGGGGKKKGK", "....KgGKKGGGKKGgKGGK", ".....KK..KKK..KKKKK", ".", "."],
+        [".....................", ".", ".....KK.......KK", "....KYYK.....KYYK", ".....KYKKKKKKKYK", "....KGGGGGGGGGGGK", "...KGGGGGGGGGGGGGK", "...KGGGKGGGGGKGGGK", "...KGGGGGGGGGGGGGK", "KK.KGGGGGGGGGGGGGK.KK", "KVKKGGGgGGGGGgGGGKKVK", "KVVKKGGGGGRGGGGGKKVVK", "KVVVKKKKKKKKKKKKKVVVK", "KVVVKGOOOOOOOOOGKVVVK", "KVVKKGOOOOOOOOOGKKVVK", "KVK.KGGOOOOOOOGGK.KVK", ".K..KGGGOOOOOGGGK..K", "....KGGGGGGGGGGGKKKGK", "....KgGKKGGGKKGgKGGK", ".....KK..KKK..KKKKK"]
+      ],
+      "adult.eat": [
+        [".....................", ".", ".....KK.......KK", "....KYYK.....KYYK", ".....KYKKKKKKKYK", "....KGGGGGGGGGGGK", "...KGGGGGGGGGGGGGK", "...KGGGKGGGGGKGGGK", "...KGGGKGGGGGKGGGK", "KK.KGGGGGGGGGGGGGK.KK", "KVKKGGGgGGGGGgGGGKKVK", "KVVKKGGGGGKGGGGGKKVVK", "KVVVKKKKKKKKKKKKKVVVK", "KVVVKGOOOOOOOOOGKVVVK", "KVVKKGOOOOOOOOOGKKVVK", "KVK.KGGOOOOOOOGGK.KVK", ".K..KGGGOOOOOGGGK..K", "....KGGGGGGGGGGGKKKGK", "....KgGKKGGGKKGgKGGK", ".....KK..KKK..KKKKK"],
+        [".....................", ".", ".....KK.......KK", "....KYYK.....KYYK", ".....KYKKKKKKKYK", "....KGGGGGGGGGGGK", "...KGGGGGGGGGGGGGK", "...KGGGKGGGGGKGGGK", "...KGGGKGGGGGKGGGK", "KK.KGGGGGGGGGGGGGK.KK", "KVKKGGGgGGGGGgGGGKKVK", "KVVKKGGGGGRGGGGGKKVVK", "KVVVKKKKKKKKKKKKKVVVK", "KVVVKGOOOOOOOOOGKVVVK", "KVVKKGOOOOOOOOOGKKVVK", "KVK.KGGOOOOOOOGGK.KVK", ".K..KGGGOOOOOGGGK..K", "....KGGGGGGGGGGGKKKGK", "....KgGKKGGGKKGgKGGK", ".....KK..KKK..KKKKK"]
+      ],
+      "adult.sleep": [
+        ["..................TT.", "...................T", ".....KK.......KK", "....KYYK.....KYYK", ".....KYKKKKKKKYK", "....KGGGGGGGGGGGK", "...KGGGGGGGGGGGGGK", "...KGGGGGGGGGGGGGK", "...KGGGKGGGGGKGGGK", "KK.KGGGGGGGGGGGGGK.KK", "KVKKGGGgGGGGGgGGGKKVK", "KVVKKGGGGGGGGGGGKKVVK", "KVVVKKKKKKKKKKKKKVVVK", "KVVVKGOOOOOOOOOGKVVVK", "KVVKKGOOOOOOOOOGKKVVK", "KVK.KGGOOOOOOOGGK.KVK", ".K..KGGGOOOOOGGGK..K", "....KGGGGGGGGGGGKKKGK", "....KgGKKGGGKKGgKGGK", ".....KK..KKK..KKKKK"],
+        ["..................TTT", "....................T", ".....KK.......KK", "....KYYK.....KYYK", ".....KYKKKKKKKYK", "....KGGGGGGGGGGGK", "...KGGGGGGGGGGGGGK", "...KGGGGGGGGGGGGGK", "...KGGGKGGGGGKGGGK", "KK.KGGGGGGGGGGGGGK.KK", "KVKKGGGgGGGGGgGGGKKVK", "KVVKKGGGGGGGGGGGKKVVK", "KVVVKKKKKKKKKKKKKVVVK", "KVVVKGOOOOOOOOOGKVVVK", "KVVKKGOOOOOOOOOGKKVVK", "KVK.KGGOOOOOOOGGK.KVK", ".K..KGGGOOOOOGGGK..K", "....KGGGGGGGGGGGKKKGK", "....KgGKKGGGKKGgKGGK", ".....KK..KKK..KKKKK"]
       ]
     } }
   ]

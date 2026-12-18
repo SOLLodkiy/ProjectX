@@ -533,7 +533,7 @@ public class PixelRenderTests
             {
                 var fresh = new ADHDWindows.App.Cosmetics.CosmeticsWindow(texts, bus);
                 fresh.Update(wardrobe.Snapshot(), economy.Balance);
-                fresh.ShowPet(new ADHDWindows.Core.Cosmetics.PetState("pet.blob", true, ADHDWindows.Core.Cosmetics.PetPlace.Hud, 2, 5, 3, 8, 25, ADHDWindows.Core.Cosmetics.PetMood.Idle));
+                fresh.ShowPet(new ADHDWindows.Core.Cosmetics.PetState("pet.blob", true, ADHDWindows.Core.Cosmetics.PetPlace.Hud, 6, 8, 41, 60, 25, ADHDWindows.Core.Cosmetics.PetMood.Idle, "adult", "quests", 4));
                 fresh.SelectTab(tab);
                 var content = (UIElement)fresh.Content;
                 fresh.Content = null;

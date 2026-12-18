@@ -10,6 +10,9 @@ public sealed record AppOptions(bool DeveloperMode)
     public const string HardshipPrefix = "--hardship=";
     public const string EventPrefix = "--event=";
 
+    /// <summary>Сколько минут будто бы не было игрока: питомец сразу отдаёт находки.</summary>
+    public const string PetAwayPrefix = "--pet-away=";
+
     /// <summary>Открыть витрину компонентов при запуске. Работает только в режиме разработчика.</summary>
     public bool OpenShowcase { get; init; }
 
@@ -21,6 +24,9 @@ public sealed record AppOptions(bool DeveloperMode)
 
     /// <summary>Запустить усложнение с этим кодом сразу после запуска, «random» — случайное. Только в режиме разработчика.</summary>
     public string? Hardship { get; init; }
+
+    /// <summary>Режим разработчика: минуты отсутствия для находок питомца.</summary>
+    public string? PetAway { get; init; }
 
     /// <summary>
     /// Начать случайное событие с этим кодом сразу после запуска, «random» — случайное. Вариант пишется через
@@ -44,6 +50,7 @@ public sealed record AppOptions(bool DeveloperMode)
             RecoveryProbe = Value(list, RecoveryProbePrefix),
             Hardship = Value(list, HardshipPrefix),
             Event = Value(list, EventPrefix),
+            PetAway = Value(list, PetAwayPrefix),
         };
     }
 

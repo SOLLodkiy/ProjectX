@@ -406,6 +406,7 @@ internal sealed class PetPanel : PixelFrame
     private readonly TextCatalog _texts;
     private readonly PixelImage _image = new() { Zoom = 2, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Top };
     private readonly PixelText _level = new();
+    private readonly PixelText _character = new() { Wrap = true, Margin = new Thickness(0, 2, 0, 0) };
     private readonly PixelText _food = new() { Wrap = true, Margin = new Thickness(0, 2, 0, 0) };
     private readonly PixelButton _show;
     private readonly PixelButton _place;
@@ -438,6 +439,7 @@ internal sealed class PetPanel : PixelFrame
 
         var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         info.Children.Add(_level);
+        info.Children.Add(_character);
         info.Children.Add(_food);
         info.Children.Add(Feed);
         var top = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
@@ -461,12 +463,16 @@ internal sealed class PetPanel : PixelFrame
     public void Show(PetState state)
     {
         _state = state;
-        _image.Sprite = state.Species is null ? null : CosmeticsScreen.SpritePrefix + state.Species;
+        var sprite = CosmeticsScreen.SpritePrefix + state.Species;
+        var aged = $"{sprite}@{state.Age}";
+        _image.Sprite = state.Species is null ? null : PixelAssets.Current.Find(aged) is null ? sprite : aged;
+        _character.Text = state.Species is null ? string.Empty
+            : $"{_texts.Get($"pet.age.{state.Age}")}. {_texts.Get($"pet.character.{state.Character}")}. {_texts.Get($"pet.character.{state.Character}.text")}";
         _level.Text = state.Species is null
             ? _texts.Get("pet.none")
             : $"{_texts.Get($"cosmetics.{state.Species}.title")}. {_texts.Get("pet.level", state.Level, state.MaxLevel)}";
         _food.Text = state.Species is null ? string.Empty
-            : state.NextLevelFood is { } next ? _texts.Get("pet.food", state.Food, next - state.Food)
+            : state.NextLevelFood is { } next ? _texts.Get("pet.food", state.Food, next - state.Food, state.GrowthHours.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture))
             : _texts.Get("pet.food.max");
         _food.Foreground = PixelAssets.Current.Brush("mist");
         Feed.Content = _texts.Get("pet.feed", CoinFormat.Short(state.FeedPrice));
