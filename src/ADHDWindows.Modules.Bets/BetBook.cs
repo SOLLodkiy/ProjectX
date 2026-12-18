@@ -52,9 +52,6 @@ public sealed class BetBook
     private const string VideoSource = "video";
     private const string GameSource = "game";
 
-    /// <summary>Укус змейки: монетки забирает усложнение, а не игрок.</summary>
-    private const string SnakeReason = "hardship:snake";
-
     private readonly BetCatalog _catalog;
     private readonly IEconomy _economy;
     private readonly IEventBus _events;
@@ -264,7 +261,7 @@ public sealed class BetBook
 
     public void OnSpent(CoinsSpent spent)
     {
-        if (spent.Amount > 0 && spent.Reason is not (BetCodes.StakeReason or SnakeReason))
+        if (spent.Amount > 0 && spent.Reason != BetCodes.StakeReason)
         {
             Break(BetKind.NoSpend);
         }

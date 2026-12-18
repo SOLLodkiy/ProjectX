@@ -117,6 +117,7 @@ public static class Colors
     public const uint White = 0xFFFFFFFF;
     public const uint Gold = 0xFFFFCF4A;
     public const uint Amber = 0xFFF09A27;
+    public const uint Bronze = 0xFF8F4A1A;
     public const uint Green = 0xFF5FD068;
     public const uint GreenDark = 0xFF2C8F59;
     public const uint Red = 0xFFFF5A5F;

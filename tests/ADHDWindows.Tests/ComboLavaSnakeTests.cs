@@ -229,56 +229,166 @@ public sealed class LavaSnakePartsTests
     }
 
     [Fact]
-    public void Cursor_never_gets_into_lava_but_moves_freely_above_it()
+    public void Cursor_crawls_in_lava_and_moves_freely_above_it()
     {
-        var lava = new LavaPool([Main, Right], new Random(1));
-        lava.Step(1000);
-
-        // Вниз и за край экрана: курсор упирается в поверхность и скользит вдоль неё.
-        Assert.Equal(new ScreenPoint(640, 719), lava.Confine(new(600, 500), new(640, 900)));
-        Assert.Equal(new ScreenPoint(640, 719), lava.Confine(new(600, 700), new(640, 5000)));
-        Assert.Equal(new ScreenPoint(0, 719), lava.Confine(new(10, 719), new(-50, 1200)));
+        var (lava, cursor) = Risen([Main, Right]);
 
         // Выше лавы движение не меняется, в том числе на соседний монитор и за край.
-        Assert.Null(lava.Confine(new(600, 500), new(640, 719)));
-        Assert.Null(lava.Confine(new(1900, 500), new(1950, 500)));
-        Assert.Null(lava.Confine(new(5, 5), new(-20, -20)));
-        Assert.Equal(new ScreenPoint(1950, 699), lava.Confine(new(1900, 600), new(1950, 800)));
+        Assert.Null(cursor.Move(new(600, 500), new(640, 719), held: false));
+        Assert.Null(cursor.Move(new(1900, 500), new(1950, 500), held: false));
+        Assert.Null(cursor.Move(new(5, 5), new(-20, -20), held: false));
+
+        // Рывок вниз тормозит ровно с поверхности: 200 пикселей свободно, из остальных 200 остаётся 15%.
+        var dive = cursor.Move(new(600, 520), new(600, 920), held: false)!.Value;
+        Assert.Equal(600, dive.X);
+        Assert.InRange(dive.Y, 749, 751);
+        Assert.True(cursor.Inside);
+        Assert.Equal(Main.Bottom - 1, cursor.Move(dive, new(600, 9000), held: false)!.Value.Y);
+
+        // Медленное движение по пикселю не теряется при округлении.
+        var at = new ScreenPoint(600, 900);
+        for (var i = 0; i < 200; i++)
+        {
+            at = cursor.Move(at, new(at.X + 1, at.Y), held: false)!.Value;
+        }
+
+        Assert.InRange(at.X, 628, 632);
+        Assert.Equal(900, at.Y);
+        Assert.True(lava.IsLava(at));
+        Assert.False(cursor.Burning);
     }
 
     [Fact]
-    public void Lava_does_not_cut_off_a_monitor_below()
+    public void Lava_does_not_cover_a_monitor_above_another_one()
     {
         var below = new ScreenRect(0, 1080, 1920, 1080);
-        var lava = new LavaPool([Main, below], new Random(1));
-        lava.Step(1000);
+        var (lava, cursor) = Risen([Main, below]);
         Assert.Equal([below], lava.Screens);
-        Assert.Null(lava.Confine(new(600, 1070), new(600, 1090)));
-        Assert.Equal(new ScreenPoint(600, 1799), lava.Confine(new(600, 1700), new(600, 2000)));
+        Assert.Null(cursor.Move(new(600, 1070), new(600, 1090), held: false));
+        Assert.True(lava.IsLava(new(600, 1800)));
     }
 
     [Fact]
-    public void Drawn_lava_covers_everything_the_cursor_cannot_reach()
+    public void Cursor_out_of_lava_burns_runs_both_ways_and_goes_out_in_time()
     {
-        var lava = new LavaPool([Main], new Random(1));
-        for (var i = 0; i < 30; i++)
+        for (var seed = 0; seed < 20; seed++)
         {
-            List<ScreenRect> body = [];
-            List<ScreenRect> crust = [];
-            List<ScreenRect> bubbles = [];
-            lava.Draw(body, crust, bubbles);
-            var surface = lava.Surface(Main);
-            if (surface < Main.Bottom)
+            var (lava, cursor) = Risen([Main], seed);
+            var at = Escape(cursor, new(seed * 100, 740));
+            Assert.Equal(719, at.Y);
+            Assert.True(cursor.Burning);
+            Assert.Equal(1, cursor.Ignitions);
+
+            var (left, right, time) = (false, false, 0.0);
+            while (cursor.Burning && time < 10)
             {
-                Assert.Equal(new ScreenRect(0, surface, 1920, 1080 - surface), Assert.Single(body));
-                Assert.Equal(1920, crust.Sum(rect => rect.Width));
-                Assert.All(crust, rect => Assert.Equal(surface, rect.Bottom));
-                Assert.All(bubbles, bubble => Assert.True(body[0].Contains(bubble), $"{bubble}"));
+                time += 1 / 60.0;
+                if (cursor.Step(1 / 60.0, at, held: false) is { } next)
+                {
+                    left |= next.X < at.X;
+                    right |= next.X > at.X;
+                    at = next;
+                    Assert.True(Main.Contains(at) && !lava.IsLava(at), $"{at}");
+                }
             }
 
+            Assert.True(left && right, "курсор бегает в обе стороны");
+            Assert.InRange(time, LavaCursor.BurnSeconds * 0.8, LavaCursor.BurnSeconds * 1.2);
+
+            // Потух: управление полностью вернулось.
+            Assert.Null(cursor.Step(1 / 60.0, at, held: false));
+            Assert.Null(cursor.Move(at, new(at.X, at.Y - 50), held: false));
+        }
+    }
+
+    [Fact]
+    public void Burning_cursor_goes_out_in_lava_and_catches_fire_again()
+    {
+        var (_, cursor) = Risen([Main]);
+        var at = Escape(cursor, new(600, 740));
+        var weak = cursor.Move(at, new(at.X, at.Y - 100), held: false)!.Value;
+        Assert.InRange(at.Y - weak.Y, 33, 37);
+
+        at = cursor.Move(weak, new(weak.X, weak.Y + 400), held: false)!.Value;
+        Assert.True(cursor.Inside);
+        Assert.False(cursor.Burning);
+        Assert.Null(cursor.Step(0.1, at, held: false));
+
+        Escape(cursor, at);
+        Assert.True(cursor.Burning);
+        Assert.Equal(1, cursor.Heat);
+        Assert.Equal(2, cursor.Ignitions);
+    }
+
+    [Fact]
+    public void Held_button_pauses_the_run_but_not_the_fire()
+    {
+        var (_, cursor) = Risen([Main]);
+        var at = Escape(cursor, new(600, 740));
+        Assert.Null(cursor.Move(at, new(at.X + 50, at.Y - 50), held: true));
+        for (var i = 0; i < 40; i++)
+        {
+            Assert.Null(cursor.Step(0.1, at, held: true));
+        }
+
+        Assert.False(cursor.Burning);
+    }
+
+    [Fact]
+    public void Drawn_lava_covers_everything_where_the_cursor_gets_stuck()
+    {
+        var lava = new LavaPool([Main, Right], new Random(1));
+        var area = new ScreenRect(0, 0, 3520, 1080);
+        var art = new LavaArt(area, new Random(1));
+        for (var i = 0; i < 30; i++)
+        {
+            List<ScreenRect> shape = [];
+            List<ScreenRect> redrawn = [];
+            art.Step(0.1, lava.Levels());
+            art.Draw(lava.Levels(), shape, redrawn);
+            foreach (var (screen, surface) in lava.Levels())
+            {
+                var columns = shape.Where(rect => rect.Bottom == screen.Bottom && screen.Contains(rect) && rect.Top <= surface).ToList();
+                Assert.Equal(screen.Width, columns.Sum(rect => rect.Width));
+            }
+
+            Assert.All(shape, rect => Assert.True(Main.Contains(rect) || Right.Contains(rect), $"{rect}"));
+            Assert.All(redrawn, part => Assert.True(new ScreenRect(0, 0, art.Width, art.Height).Contains(part), $"{part}"));
             lava.Step(4);
         }
     }
+
+    [Fact]
+    public void Flame_burns_then_smokes_and_disappears()
+    {
+        var flame = new FlameArt(ArrowPictures.Fallback(), new Random(1));
+        for (var i = 0; i < 20; i++)
+        {
+            Assert.True(flame.Step(0.05, 1, 1));
+        }
+
+        Assert.Contains(Colors.Gold, flame.Picture.Pixels);
+        Assert.True(flame.Step(0.05, 0, 1));
+        for (var i = 0; i < 20; i++)
+        {
+            flame.Step(0.05, 0, 1);
+        }
+
+        Assert.False(flame.Step(0.05, 0, 1));
+        Assert.All(flame.Picture.Pixels, pixel => Assert.Equal(0u, pixel));
+    }
+
+    /// <summary>Лава, поднявшаяся до предела, и курсор.</summary>
+    private static (LavaPool Lava, LavaCursor Cursor) Risen(IReadOnlyList<ScreenRect> screens, int seed = 1)
+    {
+        var lava = new LavaPool(screens, new Random(seed));
+        lava.Step(1000);
+        return (lava, new LavaCursor(lava, new Random(seed)));
+    }
+
+    /// <summary>Рывок вверх из лавы: курсор останавливается сразу над поверхностью.</summary>
+    private static ScreenPoint Escape(LavaCursor cursor, ScreenPoint from) =>
+        cursor.Move(from, new(from.X, from.Y - 2000), held: false)!.Value;
 
     [Fact]
     public void Tail_grows_with_time_and_halves_after_a_hit()
@@ -366,10 +476,12 @@ public sealed class LavaSnakeLiveTests : IDisposable
     }
 
     [Fact]
-    public void Lava_lifts_the_cursor_and_frees_it_at_the_end()
+    public void Lava_slows_the_cursor_sets_it_on_fire_and_frees_it_at_the_end()
     {
         var bottom = new ScreenPoint(_area.Left + 300, _area.Bottom - 60);
         CursorControl.MoveTo(bottom);
+        var arrow = CursorControl.VisiblePixelsOfArrow();
+        var speed = CursorControl.Speed();
         var hardship = new LavaHardship();
         using var harness = new HardshipHarness(_temp, _log, hardship);
         harness.Bus.Publish(new HardshipStartRequested("lava"));
@@ -378,12 +490,26 @@ public sealed class LavaSnakeLiveTests : IDisposable
             hardship.Advance(1000);
             var surface = hardship.Surface(_area)!.Value;
             UserHardshipPartsTests.WaitUntil(() => HardshipCatalogTests.OverlayWindowCount() > 0, "лава видна");
-            UserHardshipPartsTests.WaitUntil(() => CursorControl.Position().Y == surface - 1, "курсор поднят");
+            Thread.Sleep(200);
+            Assert.Equal(bottom, CursorControl.Position());
+            Assert.Equal(bottom.Y - 15, hardship.Filter(bottom, new(bottom.X, bottom.Y - 100))!.Value.Y);
 
-            // Программа ставит курсор на панель задач: он снова наверху. Рывок мышью тоже не проходит.
+            // Курсор выбрался: горит и бегает сам, потом стоит.
+            BurnAndGoOut(surface);
+
+            // Горящий курсор снова попал в лаву, потом снова выбрался.
             CursorControl.MoveTo(bottom);
-            UserHardshipPartsTests.WaitUntil(() => CursorControl.Position().Y == surface - 1, "курсор возвращён");
-            Assert.Equal(surface - 1, hardship.Confine(CursorControl.Position(), bottom)!.Value.Y);
+            Thread.Sleep(100);
+            CursorControl.MoveTo(new(_area.Left + 500, surface - 100));
+            UserHardshipPartsTests.WaitUntil(() => hardship.Burning, "курсор загорелся");
+            CursorControl.MoveTo(bottom);
+            UserHardshipPartsTests.WaitUntil(() => !hardship.Burning, "лава погасила огонь");
+            Thread.Sleep(100);
+            Assert.Equal(bottom, CursorControl.Position());
+
+            // Снятие посреди огня.
+            CursorControl.MoveTo(new(_area.Left + 500, surface - 100));
+            UserHardshipPartsTests.WaitUntil(() => hardship.Burning, "курсор загорелся снова");
         }
         finally
         {
@@ -391,32 +517,53 @@ public sealed class LavaSnakeLiveTests : IDisposable
         }
 
         Assert.Equal(0, HardshipCatalogTests.OverlayWindowCount());
+        Assert.Null(hardship.Filter(bottom, new(bottom.X, bottom.Y - 100)));
         CursorControl.MoveTo(bottom);
-        Thread.Sleep(100);
+        Thread.Sleep(200);
         Assert.Equal(bottom, CursorControl.Position());
+        Assert.Equal(arrow, CursorControl.VisiblePixelsOfArrow());
+        Assert.Equal(speed, CursorControl.Speed());
         Assert.Empty(_log.Errors);
+
+        void BurnAndGoOut(int surface)
+        {
+            var start = new ScreenPoint(_area.Left + (_area.Width / 2), surface - 100);
+            CursorControl.MoveTo(start);
+            UserHardshipPartsTests.WaitUntil(() => hardship.Burning, "курсор горит");
+            UserHardshipPartsTests.WaitUntil(() => Math.Abs(CursorControl.Position().X - start.X) > 60, "курсор бежит сам");
+            UserHardshipPartsTests.WaitUntil(() => !hardship.Burning, "курсор потух");
+            Thread.Sleep(50);
+            var rest = CursorControl.Position();
+            Thread.Sleep(200);
+            Assert.Equal(rest, CursorControl.Position());
+        }
     }
 
-    [Theory]
-    [InlineData(5, 4)]
-    [InlineData(0, 0)]
-    public void Snake_takes_one_coin_per_hit_and_never_goes_below_zero(long balance, long expected)
+    [Fact]
+    public void Snake_hit_stuns_the_cursor_for_a_while_and_costs_nothing()
     {
         var x = _area.Left + 300;
         var y = _area.Top + 300;
         CursorControl.MoveTo(new ScreenPoint(x, y));
-        using var harness = new HardshipHarness(_temp, _log, new SnakeHardship());
-        harness.Economy.Earn("developer", balance);
+        var snake = new SnakeHardship();
+        using var harness = new HardshipHarness(_temp, _log, snake);
+        harness.Economy.Earn("developer", 5);
         harness.Bus.Publish(new HardshipStartRequested("snake"));
         try
         {
-            Glide(new(x, y), new(x + 140, y));
-            UserHardshipPartsTests.WaitUntil(() => HardshipCatalogTests.OverlayWindowCount() > 0, "хвост виден");
-            Glide(new(x + 140, y), new(x + 140, y + 42));
-            Glide(new(x + 140, y + 42), new(x + 98, y + 42));
-            Glide(new(x + 98, y + 42), new(x + 98, y - 70));
+            Loop();
+
+            // Оглушён: ни мышь, ни программа его не сдвинут.
+            var held = CursorControl.Position();
+            Assert.Equal(held, snake.Filter(held, new(held.X + 100, held.Y)));
+            CursorControl.MoveTo(new(x + 400, y + 200));
+            UserHardshipPartsTests.WaitUntil(() => CursorControl.Position() == held, "курсор возвращён на место");
+
+            UserHardshipPartsTests.WaitUntil(() => snake.Filter(held, new(held.X + 100, held.Y)) is null, "оглушение прошло");
+            CursorControl.MoveTo(new(x + 400, y + 200));
             Thread.Sleep(200);
-            Assert.Equal(expected, harness.Economy.Balance);
+            Assert.Equal(new ScreenPoint(x + 400, y + 200), CursorControl.Position());
+            Assert.Equal(5, harness.Economy.Balance);
         }
         finally
         {
@@ -425,7 +572,34 @@ public sealed class LavaSnakeLiveTests : IDisposable
 
         Assert.Equal(0, HardshipCatalogTests.OverlayWindowCount());
         Assert.Contains(_log.Infos, line => line.Contains("столкновений 1", StringComparison.Ordinal));
+
+        // Снятие посреди оглушения сразу освобождает курсор.
+        CursorControl.MoveTo(new ScreenPoint(x, y));
+        harness.Bus.Publish(new HardshipStartRequested("snake"));
+        Loop();
+        harness.Bus.Publish(new HardshipStopRequested("snake"));
+        CursorControl.MoveTo(new(x + 400, y + 200));
+        Thread.Sleep(200);
+        Assert.Equal(new ScreenPoint(x + 400, y + 200), CursorControl.Position());
         Assert.Empty(_log.Errors);
+
+        void Loop()
+        {
+            Glide(new(x, y), new(x + 140, y));
+            UserHardshipPartsTests.WaitUntil(() => HardshipCatalogTests.OverlayWindowCount() > 0, "хвост виден");
+            Glide(new(x + 140, y), new(x + 140, y + 42));
+            Glide(new(x + 140, y + 42), new(x + 98, y + 42));
+            Glide(new(x + 98, y + 42), new(x + 98, y - 70));
+            UserHardshipPartsTests.WaitUntil(() => snake.Filter(new(0, 0), new(1, 1)) is not null, "курсор оглушён");
+        }
+    }
+
+    [Fact]
+    public void Lava_and_snake_declare_that_they_move_the_cursor()
+    {
+        const HardshipResources expected = HardshipResources.CursorMotion | HardshipResources.Screen;
+        Assert.Equal(expected, new LavaHardship().Info.Resources);
+        Assert.Equal(expected, new SnakeHardship().Info.Resources);
     }
 
     private static void Glide(ScreenPoint from, ScreenPoint to)

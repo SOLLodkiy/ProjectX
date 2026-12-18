@@ -22,7 +22,10 @@ public sealed class SnakeTail
     public const double StartLength = 14;
     public const double MaxLength = 140;
 
-    /// <summary>Секунды после столкновения, когда новые не считаются.</summary>
+    /// <summary>Сколько секунд курсор оглушён после столкновения.</summary>
+    public const double StunSeconds = 2.5;
+
+    /// <summary>Секунды после оглушения, когда новые столкновения не считаются: можно спокойно отойти от хвоста.</summary>
     public const double Grace = 1.5;
 
     private readonly List<ScreenPoint> _points = [];
@@ -86,7 +89,7 @@ public sealed class SnakeTail
         if (hit)
         {
             Hits++;
-            _grace = Grace;
+            _grace = StunSeconds + Grace;
             _length = Math.Max(StartLength, _length / 2);
         }
 
@@ -104,70 +107,138 @@ public sealed class SnakeTail
 }
 
 /// <summary>
-/// Курсор-змейка: за курсором тянется растущий хвост. Врезался в него — минус монетка, хвост короче вдвое.
-/// На пустом балансе столкновение ничего не стоит.
+/// Курсор-змейка: за курсором тянется растущий хвост. Врезался в него — курсор на пару секунд оглушён и стоит
+/// на месте, а хвост короче вдвое. Кнопки мыши при этом работают.
 /// </summary>
 public sealed class SnakeHardship : OverlayHardship
 {
-    /// <summary>Причина траты за столкновение.</summary>
-    public const string SpendReason = "hardship:snake";
-
     public const uint LightColor = 0x5FD068;
     public const uint DarkColor = 0x2C8F59;
     public const uint HitColor = 0xFF5A5F;
-    public const long Price = 1;
     public const double Growth = 1;
 
     private const int Size = 12;
     private const double FlashSeconds = 0.5;
+    private const int StarsScale = 3;
 
     // Ближние точки не рисуются: стрелка курсора закрывает их.
     private const int Hidden = 2;
 
     private readonly List<ScreenRect> _lightRects = [];
     private readonly List<ScreenRect> _darkRects = [];
+    private readonly Lock _lock = new();
     private SnakeTail _tail = new(Growth);
+    private MouseMoveFilter? _filter;
     private RegionOverlay? _light;
     private RegionOverlay? _dark;
     private RegionOverlay? _red;
+    private SpriteOverlay? _stars;
     private double _flash;
-    private int _paid;
+    private double _stun;
+    private ScreenPoint _held;
 
-    public override HardshipInfo Info { get; } = new("snake", HardshipLevel.Medium, HardshipResources.Screen);
+    public override HardshipInfo Info { get; } = new("snake", HardshipLevel.Medium, HardshipResources.CursorMotion | HardshipResources.Screen);
+
+    /// <summary>Решение фильтра движения без хука, для проверок: оглушённый курсор стоит, остальное пропускается.</summary>
+    internal ScreenPoint? Filter(ScreenPoint current, ScreenPoint target)
+    {
+        lock (_lock)
+        {
+            return _stun > 0 ? _held : null;
+        }
+    }
+
+    protected override void Begin()
+    {
+        lock (_lock)
+        {
+            _stun = 0;
+        }
+
+        base.Begin();
+        _filter = new MouseMoveFilter(Filter, Context.Log);
+        if (!_filter.Start())
+        {
+            throw new InvalidOperationException("Фильтр мыши для змейки не поставлен");
+        }
+    }
+
+    protected override void End()
+    {
+        _filter?.Dispose();
+        _filter = null;
+        base.End();
+    }
 
     protected override void Create()
     {
         _tail = new SnakeTail(Growth * (0.85 + (Random.Shared.NextDouble() * 0.3)));
         _flash = 0;
-        _paid = 0;
         _light = Overlay.CreateRegion(LightColor, 255);
         _dark = Overlay.CreateRegion(DarkColor, 255);
         _red = Overlay.CreateRegion(HitColor, 255);
+        _stars = Overlay.CreateSprite(null);
     }
 
     protected override void Tick(double seconds)
     {
         _flash = Math.Max(0, _flash - seconds);
-        if (_tail.Step(seconds, CursorControl.Position()))
+        var stun = HoldStunned(seconds);
+        var cursor = CursorControl.Position();
+        if (_tail.Step(seconds, cursor))
         {
             _flash = FlashSeconds;
-
-            // Кошелёк не уходит ниже нуля: если монеток нет, он ничего не списывает.
-            if (Context.Economy.TrySpend(Price, SpendReason))
+            stun = SnakeTail.StunSeconds;
+            lock (_lock)
             {
-                _paid++;
+                _held = cursor;
+                _stun = stun;
             }
         }
 
         Draw();
+        if (stun > 0)
+        {
+            var picture = StunStars.Render(SnakeTail.StunSeconds - stun);
+            _stars?.Show(picture.Pixels, picture.Width, picture.Height, StarsScale, new ScreenPoint(cursor.X - (picture.Width * StarsScale / 2) + 6, cursor.Y - (picture.Height * StarsScale) - 2));
+        }
+        else
+        {
+            _stars?.Hide();
+        }
     }
 
     protected override void Finish()
     {
-        Context.Log.Info($"Курсор-змейка: столкновений {_tail.Hits}, списано {_paid * Price}");
+        Context.Log.Info($"Курсор-змейка: столкновений {_tail.Hits}");
         _light = null;
         _dark = null;
         _red = null;
+        _stars = null;
+    }
+
+    /// <summary>Сколько ещё длится оглушение. Пока оно идёт, курсор возвращается на место, даже если его подвинула программа.</summary>
+    private double HoldStunned(double seconds)
+    {
+        ScreenPoint held;
+        double left;
+        lock (_lock)
+        {
+            if (_stun <= 0)
+            {
+                return 0;
+            }
+
+            _stun = Math.Max(0, _stun - seconds);
+            (held, left) = (_held, _stun);
+        }
+
+        if (CursorControl.Position() != held)
+        {
+            CursorControl.MoveTo(held);
+        }
+
+        return left;
     }
 
     private void Draw()
@@ -198,5 +269,31 @@ public sealed class SnakeHardship : OverlayHardship
         _red?.SetShape([]);
         _light?.SetShape(_lightRects);
         _dark?.SetShape(_darkRects);
+    }
+}
+
+/// <summary>Звёздочки, которые кружат над оглушённым курсором.</summary>
+public static class StunStars
+{
+    public const int Count = 3;
+
+    /// <summary>Кадр через <paramref name="time"/> секунд после удара.</summary>
+    public static Picture Render(double time)
+    {
+        var picture = new Picture(21, 11);
+
+        // Дальние звёзды рисуются раньше ближних и тусклее.
+        foreach (var angle in Enumerable.Range(0, Count).Select(i => (time * 5) + (i * Math.PI * 2 / Count)).OrderBy(Math.Sin))
+        {
+            var near = Math.Sin(angle) > -0.2;
+            var x = 10 + (int)Math.Round(Math.Cos(angle) * 8);
+            var y = 5 + (int)Math.Round(Math.Sin(angle) * 3);
+            var color = near ? Colors.Gold : Colors.Amber;
+            picture.Fill(x - 1, y, 3, 1, color);
+            picture.Fill(x, y - 1, 1, 3, color);
+            picture[x, y] = near ? Colors.White : Colors.Gold;
+        }
+
+        return picture;
     }
 }

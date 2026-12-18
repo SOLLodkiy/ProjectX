@@ -181,10 +181,9 @@ public sealed class BetTests
     }
 
     [Fact]
-    public void Spending_breaks_thrift_but_the_snake_does_not()
+    public void Spending_breaks_thrift_but_the_stake_does_not()
     {
         _book.Place("noSpend60", null, 100);
-        _economy.TrySpend(1, "hardship:snake");
         Run(5);
         Assert.Empty(_finished);
         _economy.TrySpend(1, "upgrade:x");
