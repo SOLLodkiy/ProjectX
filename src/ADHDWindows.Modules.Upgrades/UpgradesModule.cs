@@ -1,4 +1,5 @@
 using ADHDWindows.Core.Modules;
+using ADHDWindows.Core.Prestige;
 using ADHDWindows.Core.Upgrades;
 
 namespace ADHDWindows.Modules.Upgrades;
@@ -24,9 +25,12 @@ public sealed class UpgradesModule : IModule
         context.Events.Subscribe<UpgradesChanged>(change => _income.Apply(change.Owned));
         context.Events.Subscribe<UpgradePurchaseRequested>(request => shop.Buy(request.Id));
         context.Events.Subscribe<UpgradesRequested>(_ => shop.Publish());
+        context.Events.Subscribe<PrestigeChanged>(change => shop.SetStars(change.Status.Stars));
+        context.Events.Subscribe<CycleReset>(_ => shop.ResetCycle());
 
         context.Log.Info($"Улучшений в магазине: {branches.Sum(branch => branch.Upgrades.Count)}, куплено: {shop.Owned().Count}");
         shop.Publish();
+        context.Events.Publish(new PrestigeStatusRequested());
     }
 
     public void Stop()

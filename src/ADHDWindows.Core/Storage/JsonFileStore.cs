@@ -14,6 +14,7 @@ public sealed class JsonFileStore(string path, ILog log) : IKeyValueStore
     private readonly Lock _lock = new();
     private Dictionary<string, JsonElement> _values = [];
     private bool _dirty;
+    private int _held;
 
     public string Path { get; } = path;
 
@@ -102,12 +103,26 @@ public sealed class JsonFileStore(string path, ILog log) : IKeyValueStore
         }
     }
 
+    /// <summary>
+    /// Откладывает запись на диск до Dispose: связанные изменения попадут в файл вместе или не попадут вовсе.
+    /// Сама запись после Dispose не начинается, её делает следующий <see cref="Flush"/>.
+    /// </summary>
+    public IDisposable HoldWrites()
+    {
+        lock (_lock)
+        {
+            _held++;
+        }
+
+        return new Hold(this);
+    }
+
     /// <summary>Записывает изменения на диск. При ошибке изменения остаются и попадут в следующую запись.</summary>
     public void Flush()
     {
         lock (_lock)
         {
-            if (!_dirty)
+            if (!_dirty || _held > 0)
             {
                 return;
             }
@@ -130,6 +145,14 @@ public sealed class JsonFileStore(string path, ILog log) : IKeyValueStore
             }
 
             _dirty = false;
+        }
+    }
+
+    private void Release()
+    {
+        lock (_lock)
+        {
+            _held--;
         }
     }
 
@@ -158,6 +181,13 @@ public sealed class JsonFileStore(string path, ILog log) : IKeyValueStore
             log.Error($"Не удалось разобрать {file}", ex);
             return false;
         }
+    }
+
+    private sealed class Hold(JsonFileStore store) : IDisposable
+    {
+        private JsonFileStore? _store = store;
+
+        public void Dispose() => Interlocked.Exchange(ref _store, null)?.Release();
     }
 
     private sealed record FileContent(int SchemaVersion, Dictionary<string, JsonElement> Values);

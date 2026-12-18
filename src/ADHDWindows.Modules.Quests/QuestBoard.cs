@@ -496,12 +496,15 @@ public sealed class QuestBoard : IDisposable
         Announce(issued);
     }
 
-    /// <summary>Есть ли что купить в магазине улучшений прямо сейчас.</summary>
+    /// <summary>Есть ли что купить в магазине улучшений за монетки: звёзды для задания взять негде.</summary>
     public void OnShop(UpgradeShopChanged shop)
     {
         lock (_lock)
         {
-            _canUpgrade = shop.Branches.SelectMany(branch => branch.Offers).Any(offer => offer is { IsMaxed: false, IsLocked: false });
+            _canUpgrade = shop.Branches
+                .Where(branch => branch.Currency == UpgradeCurrency.Coins)
+                .SelectMany(branch => branch.Offers)
+                .Any(offer => offer is { IsMaxed: false, IsLocked: false });
         }
     }
 

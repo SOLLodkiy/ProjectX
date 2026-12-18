@@ -4,6 +4,7 @@ using ADHDWindows.Core.Cosmetics;
 using ADHDWindows.Core.Data;
 using ADHDWindows.Core.Economy;
 using ADHDWindows.Core.Events;
+using ADHDWindows.Core.Prestige;
 
 namespace ADHDWindows.App.Cosmetics;
 
@@ -66,6 +67,7 @@ internal sealed class CosmeticsScreen : IDisposable
             })),
             events.Subscribe<CoinsEarned>(_ => OnUi(RefreshBalance)),
             events.Subscribe<CoinsSpent>(_ => OnUi(RefreshBalance)),
+            events.Subscribe<CycleReset>(_ => OnUi(RefreshBalance)),
         ];
     }
 

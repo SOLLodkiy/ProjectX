@@ -6,6 +6,8 @@ using ADHDWindows.Platform;
 
 namespace ADHDWindows.Tests;
 
+/// <summary>Шлёт нажатия в настоящую мышь, поэтому не идёт одновременно с живыми тестами: они эти нажатия увидели бы.</summary>
+[Collection(nameof(EmergencyStopTests))]
 public sealed class MouseHookTests
 {
     private const uint LeftUpFlag = 0x0004;

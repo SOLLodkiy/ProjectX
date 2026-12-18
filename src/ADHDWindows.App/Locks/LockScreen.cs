@@ -4,6 +4,7 @@ using ADHDWindows.Core.Data;
 using ADHDWindows.Core.Economy;
 using ADHDWindows.Core.Events;
 using ADHDWindows.Core.Locks;
+using ADHDWindows.Core.Prestige;
 
 namespace ADHDWindows.App.Locks;
 
@@ -37,6 +38,7 @@ internal sealed class LockScreen : IDisposable
             events.Subscribe<ItemUnlocked>(unlocked => OnUi(() => Celebrate(unlocked.Offer))),
             events.Subscribe<CoinsEarned>(_ => OnUi(RefreshBalance)),
             events.Subscribe<CoinsSpent>(_ => OnUi(RefreshBalance)),
+            events.Subscribe<CycleReset>(_ => OnUi(RefreshBalance)),
         ];
     }
 

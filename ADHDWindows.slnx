@@ -17,6 +17,7 @@
     <Project Path="src/ADHDWindows.Modules.Locks/ADHDWindows.Modules.Locks.csproj" />
     <Project Path="src/ADHDWindows.Modules.Passive/ADHDWindows.Modules.Passive.csproj" />
     <Project Path="src/ADHDWindows.Modules.Pet/ADHDWindows.Modules.Pet.csproj" />
+    <Project Path="src/ADHDWindows.Modules.Prestige/ADHDWindows.Modules.Prestige.csproj" />
     <Project Path="src/ADHDWindows.Modules.Progress/ADHDWindows.Modules.Progress.csproj" />
     <Project Path="src/ADHDWindows.Modules.Quests/ADHDWindows.Modules.Quests.csproj" />
     <Project Path="src/ADHDWindows.Modules.Sample/ADHDWindows.Modules.Sample.csproj" />

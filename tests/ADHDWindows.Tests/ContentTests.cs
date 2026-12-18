@@ -10,6 +10,7 @@ using ADHDWindows.Modules.Locks;
 using ADHDWindows.Modules.Locks.Games;
 using ADHDWindows.Modules.Locks.Sites;
 using ADHDWindows.Modules.Passive;
+using ADHDWindows.Modules.Prestige;
 using ADHDWindows.Modules.Progress;
 using ADHDWindows.Modules.Quests;
 using ADHDWindows.Modules.Time;
@@ -59,6 +60,8 @@ public sealed partial class ContentTests
         [EventScheduler.SpeedEffect] = ["percent"],
         [CoinRainEvent.MagnetEffect] = ["percent"],
         [ChestOpener.LuckEffect] = ["percent"],
+        [PrestigeTracker.StartEffect] = ["amount"],
+        [PrestigeTracker.BonusEffect] = ["percent"],
     };
 
     private static readonly string Root = RepositoryRoot.Find();
@@ -232,7 +235,7 @@ public sealed partial class ContentTests
     {
         var keys = Sources.Select(source => $"stats.source.{source}")
             .Concat(EventRules.Load(_data, _log).Events.Keys.SelectMany(id => new[] { $"events.{id}.title", $"stats.counter.events.{id}" }))
-            .Concat(new[] { "events.completed", "chests.opened", "chests.common", "chests.rare", "chests.legendary", "clicks.critical", "locks.lucky", "hardships.shielded", "hardships.skipped" }
+            .Concat(new[] { "events.completed", "chests.opened", "chests.common", "chests.rare", "chests.legendary", "clicks.critical", "locks.lucky", "hardships.shielded", "hardships.skipped", PrestigeTracker.CompletedCounter }
                 .Select(counter => $"stats.counter.{counter}"));
         Assert.All(keys, key => Assert.NotEqual(key, _texts.Get(key)));
     }

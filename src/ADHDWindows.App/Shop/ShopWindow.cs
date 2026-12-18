@@ -5,6 +5,7 @@ using System.Windows.Documents;
 using ADHDWindows.App.Design;
 using ADHDWindows.Core.Data;
 using ADHDWindows.Core.Economy;
+using ADHDWindows.Core.Prestige;
 using ADHDWindows.Core.Upgrades;
 
 namespace ADHDWindows.App.Shop;
@@ -22,21 +23,26 @@ internal sealed class ShopWindow : PixelWindow
     private readonly Action<string> _onBuy;
     private readonly PixelText _balance = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly TabControl _tabs = new() { Height = RowsHeight + 20 };
+    private readonly PixelText _stars = new() { VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
+    private readonly PixelImage _starIcon = new() { Sprite = "star", Margin = new Thickness(8, 0, 4, 0), Visibility = Visibility.Collapsed };
     private readonly PixelText _empty;
     private readonly Dictionary<string, ShopRow> _rows = new(StringComparer.Ordinal);
     private string _structure = string.Empty;
 
-    public ShopWindow(TextCatalog texts, Action<string> onBuy)
+    public ShopWindow(TextCatalog texts, Action<string> onBuy, Action? onPrestige = null)
     {
         _texts = texts;
         _onBuy = onBuy;
         Title = texts.Get("shop.title");
         IconSprite = "shop";
+        Prestige = new PrestigePanel(texts, onPrestige ?? (() => { }));
 
         var layout = new StackPanel { Width = ContentWidth };
         var balanceRow = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
         balanceRow.Children.Add(new PixelImage { Sprite = "coin", Margin = new Thickness(0, 0, 4, 0) });
         balanceRow.Children.Add(_balance);
+        balanceRow.Children.Add(_starIcon);
+        balanceRow.Children.Add(_stars);
         layout.Children.Add(balanceRow);
 
         _empty = new PixelText { Text = texts.Get("shop.empty"), Wrap = true, Visibility = Visibility.Collapsed };
@@ -50,11 +56,14 @@ internal sealed class ShopWindow : PixelWindow
     /// <summary>Строки по кодам улучшений, для проверок.</summary>
     internal IReadOnlyDictionary<string, ShopRow> Rows => _rows;
 
+    /// <summary>Прогресс до престижа на вкладке звёзд.</summary>
+    internal PrestigePanel Prestige { get; }
+
     internal int BranchCount => _tabs.Items.Count;
 
     internal void SelectBranch(int index) => _tabs.SelectedIndex = index;
 
-    public void Update(IReadOnlyList<UpgradeShopBranch> branches, long balance)
+    public void Update(IReadOnlyList<UpgradeShopBranch> branches, long balance, long stars = 0)
     {
         var structure = string.Join('|', branches.Select(branch => branch.Id + ":" + string.Join(',', branch.Offers.Select(offer => offer.Upgrade.Id))));
         if (structure != _structure)
@@ -71,15 +80,23 @@ internal sealed class ShopWindow : PixelWindow
         var empty = branches.All(branch => branch.Offers.Count == 0);
         _empty.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
         _tabs.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
-        ShowBalance(balance);
+        ShowBalance(balance, stars);
     }
 
-    public void ShowBalance(long balance)
+    public void ShowPrestige(PrestigeStatus status)
     {
+        _starIcon.Visibility = Visibility.Visible;
+        _stars.Visibility = Visibility.Visible;
+        Prestige.Show(status);
+    }
+
+    public void ShowBalance(long balance, long stars = 0)
+    {
+        _stars.Text = _texts.Get("shop.stars", CoinFormat.Short(stars));
         _balance.Text = _texts.Get("shop.balance", CoinFormat.Short(balance));
         foreach (var row in _rows.Values)
         {
-            row.ShowBalance(balance);
+            row.ShowBalance(row.Currency == UpgradeCurrency.Stars ? stars : balance);
         }
     }
 
@@ -104,9 +121,15 @@ internal sealed class ShopWindow : PixelWindow
         var selected = (_tabs.SelectedItem as TabItem)?.Tag as string;
         _tabs.Items.Clear();
         _rows.Clear();
+        (Prestige.Parent as Panel)?.Children.Remove(Prestige);
         foreach (var branch in branches.Where(branch => branch.Offers.Count > 0))
         {
             var list = new StackPanel();
+            if (branch.Currency == UpgradeCurrency.Stars)
+            {
+                list.Children.Add(Prestige);
+            }
+
             foreach (var offer in branch.Offers)
             {
                 var row = new ShopRow(_texts, offer.Upgrade, _onBuy);
@@ -198,6 +221,8 @@ internal sealed class ShopRow : PixelFrame
 
     public PixelButton Buy { get; }
 
+    public UpgradeCurrency Currency => _upgrade.Currency;
+
     public void Show(UpgradeOffer offer)
     {
         _offer = offer;
@@ -218,11 +243,12 @@ internal sealed class ShopRow : PixelFrame
         }
         else
         {
-            _status.Text = _texts.Get("shop.price", CoinFormat.Short(offer.NextPrice!.Value));
+            _status.Text = _texts.Get(Currency == UpgradeCurrency.Stars ? "shop.price.stars" : "shop.price", CoinFormat.Short(offer.NextPrice!.Value));
             _status.Foreground = PixelAssets.Current.Brush("gold");
         }
     }
 
+    /// <summary><paramref name="balance"/> — монетки или звёзды, смотря чем платят за улучшение.</summary>
     public void ShowBalance(long balance) =>
         Buy.IsEnabled = _offer is { IsMaxed: false, IsLocked: false, NextPrice: { } price } && balance >= price;
 }

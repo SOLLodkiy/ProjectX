@@ -1,0 +1,100 @@
+{
+  // Ветка за звёзды престижа. currency: stars — цены в звёздах, и престиж эту ветку не сбрасывает.
+  // Требовать здесь можно только улучшения этой же ветки. Формат записей описан в clicks.json.
+  // Эффекты: prestige.start (новый круг начинается с amount монеток за уровень),
+  // prestige.bonus (каждая звезда даёт ещё percent процентов за уровень). Остальные эффекты общие с другими ветками.
+  "branch": { "id": "stars", "name": "Звёзды", "icon": "star", "order": 9, "currency": "stars" },
+  "upgrades": [
+    {
+      "id": "stars.start",
+      "name": "Заначка",
+      "description": "Новый круг начинается с 1000 монеток за уровень.",
+      "icon": "coin",
+      "effect": "prestige.start",
+      "params": { "amount": 1000 },
+      "price": 1,
+      "growth": 2,
+      "maxLevel": 5
+    },
+    {
+      "id": "stars.clicks",
+      "name": "Звёздный палец",
+      "description": "+2 монетки за каждый клик ЛКМ за уровень.",
+      "icon": "cursor",
+      "effect": "income.bonus",
+      "params": { "source": "click", "amount": 2 },
+      "price": 2,
+      "growth": 1.6,
+      "maxLevel": 5
+    },
+    {
+      "id": "stars.time",
+      "name": "Звёздный час",
+      "description": "Видео, музыка и игры приносят на 20% больше за уровень.",
+      "icon": "clock",
+      "effect": "income.multiplier",
+      "params": { "source": ["video", "music", "game"], "percent": 20 },
+      "price": 2,
+      "growth": 1.6,
+      "maxLevel": 5
+    },
+    {
+      "id": "stars.generator",
+      "name": "Звёздный генератор",
+      "description": "+3 монетки в минуту за уровень, пока программа включена.",
+      "icon": "gear",
+      "effect": "passive.generator",
+      "params": { "amount": 3 },
+      "price": 2,
+      "growth": 1.6,
+      "maxLevel": 5
+    },
+    {
+      "id": "stars.quests",
+      "name": "Звезда доски заданий",
+      "description": "Награды за задания больше на 20% за уровень.",
+      "icon": "quest",
+      "effect": "income.multiplier",
+      "params": { "source": "quest", "percent": 20 },
+      "price": 2,
+      "growth": 1.6,
+      "maxLevel": 5
+    },
+    {
+      "id": "stars.bonus",
+      "name": "Яркое сияние",
+      "description": "Каждая звезда даёт ещё +1% к доходу за уровень.",
+      "icon": "star",
+      "effect": "prestige.bonus",
+      "params": { "percent": 1 },
+      "price": 4,
+      "growth": 2,
+      "maxLevel": 5,
+      "requires": { "stars.start": 1 }
+    },
+    {
+      "id": "stars.discount",
+      "name": "Звёздная скидка",
+      "description": "Разблокировки дешевле на 4% за уровень.",
+      "icon": "ticket",
+      "effect": "locks.discount",
+      "params": { "percent": 4 },
+      "price": 3,
+      "growth": 1.8,
+      "maxLevel": 5,
+      "requires": { "stars.start": 1 }
+    },
+    {
+      "id": "stars.chests",
+      "name": "Счастливая звезда",
+      "description": "Редкие и легендарные сундуки выпадают чаще на 25% за уровень.",
+      "icon": "chest",
+      "effect": "chests.luck",
+      "params": { "percent": 25 },
+      "price": 3,
+      "growth": 1.8,
+      "maxLevel": 4,
+      "requires": { "stars.start": 1 }
+    }
+  ]
+}

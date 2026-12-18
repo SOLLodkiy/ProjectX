@@ -11,6 +11,7 @@ using ADHDWindows.Core.Events;
 using ADHDWindows.Core.Hud;
 using ADHDWindows.Core.Logging;
 using ADHDWindows.Core.Pixels;
+using ADHDWindows.Core.Prestige;
 using ADHDWindows.Core.Stats;
 using ADHDWindows.Platform;
 
@@ -119,6 +120,7 @@ public sealed class HudWindow : Window, IDisposable
         _subscriptions.Add(events.Subscribe<CoinsSpent>(_ => QueueRefresh()));
         _subscriptions.Add(events.Subscribe<HudStatusChanged>(OnStatusChanged));
         _subscriptions.Add(events.Subscribe<ProgressReset>(_ => QueueRefresh()));
+        _subscriptions.Add(events.Subscribe<CycleReset>(_ => QueueRefresh()));
         _subscriptions.Add(events.Subscribe<HudBoundsRequested>(_ => Dispatcher.BeginInvoke(AnnouncePlace)));
     }
 

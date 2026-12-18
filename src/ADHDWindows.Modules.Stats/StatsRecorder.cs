@@ -131,7 +131,7 @@ public sealed class StatsRecorder
 
     public void OnUpgrade(UpgradePurchased purchased, string feedText) => Change(state =>
     {
-        state.Upgrades.Add(new UpgradeRecord(purchased.Id, purchased.Name, purchased.Level, purchased.Price, purchased.When));
+        state.Upgrades.Add(new UpgradeRecord(purchased.Id, purchased.Name, purchased.Level, purchased.Price, purchased.When, purchased.Currency));
         Post(state, "arrow_up", feedText);
     });
 

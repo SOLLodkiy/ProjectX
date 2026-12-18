@@ -46,6 +46,9 @@ public sealed class ProgressState
     /// <summary>Опыт за достижения и цели недели. Остальной опыт считается из счётчиков.</summary>
     public long BonusXp { get; set; }
 
+    /// <summary>Весь опыт на момент последнего престижа. Уровень считается от опыта, набранного после него.</summary>
+    public long CycleXpStart { get; set; }
+
     /// <summary>Полученные достижения и когда.</summary>
     public Dictionary<string, DateTimeOffset> Achievements { get; set; } = [];
 
@@ -259,6 +262,22 @@ public sealed class ProgressTracker
         }
     }
 
+    /// <summary>
+    /// Новый круг престижа: уровень и опыт начинаются заново, и награды за уровни снова выдаются.
+    /// Счётчики, достижения, серия и цели недели остаются. Состояние записывается сразу: сброс идёт одной записью на диск.
+    /// </summary>
+    public void ResetLevel()
+    {
+        lock (_lock)
+        {
+            _state.CycleXpStart = TotalXp(_state);
+            _state.RewardedLevel = 1;
+            _saves.Set(SaveKey, _state);
+        }
+
+        Publish();
+    }
+
     public void Publish() => _events.Publish(new ProgressChanged(Snapshot()));
 
     public void Save()
@@ -274,7 +293,7 @@ public sealed class ProgressTracker
         lock (_lock)
         {
             var state = _state;
-            var xp = TotalXp(state);
+            var xp = CycleXp(state);
             var (level, into, need) = _catalog.Levels.Level(xp);
             var rank = _catalog.RankAt(level);
             var today = Today();
@@ -473,7 +492,7 @@ public sealed class ProgressTracker
                 changed = true;
             }
 
-            var level = _catalog.Levels.Level(TotalXp(state)).Level;
+            var level = _catalog.Levels.Level(CycleXp(state)).Level;
             while (state.RewardedLevel < level)
             {
                 var reached = ++state.RewardedLevel;
@@ -504,7 +523,7 @@ public sealed class ProgressTracker
 
     private double Value(ProgressState state, string metric) => metric switch
     {
-        ProgressMetrics.Level => _catalog.Levels.Level(TotalXp(state)).Level,
+        ProgressMetrics.Level => _catalog.Levels.Level(CycleXp(state)).Level,
         ProgressMetrics.Streak => state.Streak,
         ProgressMetrics.BestStreak => state.BestStreak,
         ProgressMetrics.Achievements => state.Achievements.Count,
@@ -513,6 +532,9 @@ public sealed class ProgressTracker
 
     private double Progress(ProgressState state, AchievementDefinition achievement) =>
         achievement.HasHours ? state.HourProgress.GetValueOrDefault(achievement.Id) : Value(state, achievement.Metric);
+
+    /// <summary>Опыт этого круга престижа. Меньше нуля он бы стал, только если правила опыта в данных урезали.</summary>
+    private long CycleXp(ProgressState state) => Math.Max(0, TotalXp(state) - state.CycleXpStart);
 
     /// <summary>Весь опыт: за счётчики по правилам плюс за достижения и цели. Новое правило в данных учитывает и прошлые действия.</summary>
     private long TotalXp(ProgressState state)

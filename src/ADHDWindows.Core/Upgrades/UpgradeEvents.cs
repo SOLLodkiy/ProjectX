@@ -25,10 +25,13 @@ public sealed record UpgradeOffer(UpgradeDefinition Upgrade, int Level, long? Ne
     public bool IsLocked => Missing.Count > 0;
 }
 
-public sealed record UpgradeShopBranch(string Id, string Name, string Icon, IReadOnlyList<UpgradeOffer> Offers);
+public sealed record UpgradeShopBranch(string Id, string Name, string Icon, IReadOnlyList<UpgradeOffer> Offers)
+{
+    public UpgradeCurrency Currency => Offers.Count > 0 ? Offers[0].Upgrade.Currency : UpgradeCurrency.Coins;
+}
 
-/// <summary>Состояние магазина для окна. Приходит после каждой покупки.</summary>
-public sealed record UpgradeShopChanged(IReadOnlyList<UpgradeShopBranch> Branches);
+/// <summary>Состояние магазина для окна. Приходит после каждой покупки. <paramref name="Stars"/> — сколько звёзд престижа можно потратить.</summary>
+public sealed record UpgradeShopChanged(IReadOnlyList<UpgradeShopBranch> Branches, long Stars = 0);
 
 /// <summary>Игрок нажал кнопку покупки.</summary>
 public sealed record UpgradePurchaseRequested(string Id);
@@ -44,9 +47,11 @@ public enum UpgradeDenial
     Requirements,
 
     NotEnoughCoins,
+
+    NotEnoughStars,
 }
 
 public sealed record UpgradePurchaseDenied(string Id, UpgradeDenial Reason);
 
-/// <summary>Куплен уровень <paramref name="Level"/>. Действует сразу и навсегда.</summary>
-public sealed record UpgradePurchased(string Id, string Name, int Level, long Price, DateTimeOffset When);
+/// <summary>Куплен уровень <paramref name="Level"/>. Действует сразу: купленное за монетки — до престижа, за звёзды — навсегда.</summary>
+public sealed record UpgradePurchased(string Id, string Name, int Level, long Price, DateTimeOffset When, UpgradeCurrency Currency = UpgradeCurrency.Coins);

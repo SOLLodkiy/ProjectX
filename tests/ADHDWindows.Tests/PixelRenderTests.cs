@@ -10,6 +10,7 @@ using ADHDWindows.App.Shop;
 using ADHDWindows.Core.Data;
 using ADHDWindows.Core.Economy;
 using ADHDWindows.Core.Events;
+using ADHDWindows.Core.Prestige;
 using ADHDWindows.Core.Upgrades;
 using ADHDWindows.Modules.Upgrades;
 
@@ -115,6 +116,16 @@ public class PixelRenderTests
         window.ShowBalance(economy.Balance);
         Assert.True(window.Rows["clicks.right"].Buy.IsEnabled);
         Assert.False(window.Rows["clicks.power"].Buy.IsEnabled);
+
+        // Звёзды платят только за свою ветку, а кнопка престижа ждёт порога.
+        shop.SetStars(2);
+        window.Update(shop.Snapshot(), economy.Balance, shop.FreeStars);
+        Assert.True(window.Rows["stars.start"].Buy.IsEnabled);
+        Assert.False(window.Rows["stars.bonus"].Buy.IsEnabled);
+        window.ShowPrestige(new PrestigeStatus(0, 99_999, 100_000, 0, 0, 0));
+        Assert.False(window.Prestige.Button.IsEnabled);
+        window.ShowPrestige(new PrestigeStatus(1, 250_000, 200_000, 5, 25, 7));
+        Assert.True(window.Prestige.Button.IsEnabled);
 
         var content = (UIElement)window.Content;
         window.Content = null;
@@ -298,6 +309,27 @@ public class PixelRenderTests
         Assert.Equal(Visibility.Collapsed, window.Rows[QuestTier.Hard].RerollButton.Visibility);
         AssertCrisp(frame, dpiScale, devicePixels, "quests-slots");
         frame.Child = null;
+        window.Close();
+    });
+
+    [Fact]
+    public void Prestige_confirmation_waits_and_stays_on_the_pixel_grid() => WpfThread.Run(() =>
+    {
+        var data = new GameData(Path.Combine(RepositoryRoot.Find(), "data"), new RecordingLog());
+        data.Load();
+        var texts = new TextCatalog(data, "ru", new RecordingLog());
+        texts.Use("ru");
+        var window = new PrestigeWindow(texts, new PrestigeStatus(0, 150_000, 100_000, 0, 0, 6));
+        Assert.False(window.Confirm.IsEnabled);
+        for (var second = 0; second < PrestigeWindow.DelaySeconds; second++)
+        {
+            window.Tick();
+        }
+
+        Assert.True(window.Confirm.IsEnabled);
+        var content = (UIElement)window.Content;
+        window.Content = null;
+        AssertCrisp(new PixelFrame { Sprite = "window", Padding = new Thickness(5), Child = content }, 1.5, 3, "prestige");
         window.Close();
     });
 

@@ -1,7 +1,10 @@
+using System.Globalization;
 using System.Windows.Threading;
+using ADHDWindows.App.Design;
 using ADHDWindows.Core.Data;
 using ADHDWindows.Core.Economy;
 using ADHDWindows.Core.Events;
+using ADHDWindows.Core.Prestige;
 using ADHDWindows.Core.Upgrades;
 
 namespace ADHDWindows.App.Shop;
@@ -19,6 +22,8 @@ internal sealed class ShopScreen : IDisposable
     private readonly Dispatcher _dispatcher;
     private readonly List<IDisposable> _subscriptions;
     private IReadOnlyList<UpgradeShopBranch>? _branches;
+    private long _stars;
+    private PrestigeStatus? _prestige;
     private ShopWindow? _window;
 
     public ShopScreen(IEventBus events, IEconomy economy, TextCatalog texts, Func<bool> designReady, Dispatcher dispatcher)
@@ -30,11 +35,13 @@ internal sealed class ShopScreen : IDisposable
         _dispatcher = dispatcher;
         _subscriptions =
         [
-            events.Subscribe<UpgradeShopChanged>(change => OnUi(() => Update(change.Branches))),
+            events.Subscribe<UpgradeShopChanged>(change => OnUi(() => Update(change.Branches, change.Stars))),
             events.Subscribe<UpgradePurchased>(purchased => OnUi(() => _window?.Celebrate(purchased.Id))),
             events.Subscribe<UpgradePurchaseDenied>(denied => OnUi(() => _window?.Refuse(denied.Id))),
             events.Subscribe<CoinsEarned>(_ => OnUi(RefreshBalance)),
             events.Subscribe<CoinsSpent>(_ => OnUi(RefreshBalance)),
+            events.Subscribe<PrestigeChanged>(change => OnUi(() => ShowPrestige(change.Status))),
+            events.Subscribe<PrestigeCompleted>(done => OnUi(() => Congratulate(done))),
         ];
     }
 
@@ -53,9 +60,14 @@ internal sealed class ShopScreen : IDisposable
 
         if (_window is null)
         {
-            _window = new ShopWindow(_texts, id => _events.Publish(new UpgradePurchaseRequested(id)));
+            _window = new ShopWindow(_texts, id => _events.Publish(new UpgradePurchaseRequested(id)), ConfirmPrestige);
             _window.Closed += (_, _) => _window = null;
-            _window.Update(_branches, _economy.Balance);
+            _window.Update(_branches, _economy.Balance, _stars);
+            if (_prestige is { } prestige)
+            {
+                _window.ShowPrestige(prestige);
+            }
+
             _window.Show();
         }
 
@@ -70,11 +82,45 @@ internal sealed class ShopScreen : IDisposable
 
     private void OnUi(Action action) => _dispatcher.BeginInvoke(action);
 
-    private void Update(IReadOnlyList<UpgradeShopBranch> branches)
+    private void Update(IReadOnlyList<UpgradeShopBranch> branches, long stars)
     {
         _branches = branches;
-        _window?.Update(branches, _economy.Balance);
+        _stars = stars;
+        _window?.Update(branches, _economy.Balance, stars);
     }
 
-    private void RefreshBalance() => _window?.ShowBalance(_economy.Balance);
+    private void RefreshBalance() => _window?.ShowBalance(_economy.Balance, _stars);
+
+    private void ShowPrestige(PrestigeStatus status)
+    {
+        // О пороге сообщается в момент, когда он взят, а не при каждом запуске программы.
+        if (_prestige is { IsAvailable: false } before && before.Count == status.Count && status.IsAvailable && _designReady())
+        {
+            ToastManager.Show(ToastKind.Reward, _texts.Get("prestige.open.title"), _texts.Get("prestige.open.text"), "star");
+        }
+
+        _prestige = status;
+        _window?.ShowPrestige(status);
+    }
+
+    private void ConfirmPrestige()
+    {
+        if (_prestige is { IsAvailable: true } status && new PrestigeWindow(_texts, status) { Owner = _window }.ShowDialog() == true)
+        {
+            _events.Publish(new PrestigeRequested());
+        }
+    }
+
+    private void Congratulate(PrestigeCompleted done)
+    {
+        RefreshBalance();
+        if (_designReady())
+        {
+            ToastManager.Show(
+                ToastKind.Reward,
+                _texts.Get("prestige.done.title", done.Count),
+                _texts.Get("prestige.done.text", done.Stars, done.BonusPercent.ToString("0.##", CultureInfo.CurrentCulture)),
+                "star");
+        }
+    }
 }

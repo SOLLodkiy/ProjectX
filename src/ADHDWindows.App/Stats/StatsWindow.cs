@@ -8,6 +8,7 @@ using ADHDWindows.Core.Data;
 using ADHDWindows.Core.Economy;
 using ADHDWindows.Core.Locks;
 using ADHDWindows.Core.Stats;
+using ADHDWindows.Core.Upgrades;
 
 namespace ADHDWindows.App.Stats;
 
@@ -248,8 +249,8 @@ internal sealed class StatsWindow : PixelWindow
         }
 
         var entries = snapshot.Collection
-            .Select(item => (item.When, Icon: IconOf(item.Kind), Name: item.Name, item.Price))
-            .Concat(snapshot.Upgrades.Select(upgrade => (upgrade.When, Icon: "arrow_up", Name: _texts.Get("stats.collection.upgrade", upgrade.Name, upgrade.Level), upgrade.Price)))
+            .Select(item => (item.When, Icon: IconOf(item.Kind), Name: item.Name, Price: CoinFormat.Short(item.Price)))
+            .Concat(snapshot.Upgrades.Select(upgrade => (upgrade.When, Icon: upgrade.Currency == UpgradeCurrency.Stars ? "star" : "arrow_up", Name: _texts.Get("stats.collection.upgrade", upgrade.Name, upgrade.Level), Price: upgrade.Currency == UpgradeCurrency.Stars ? _texts.Get("shop.stars.amount", upgrade.Price) : CoinFormat.Short(upgrade.Price))))
             .OrderByDescending(entry => entry.When)
             .ToList();
 
@@ -261,7 +262,7 @@ internal sealed class StatsWindow : PixelWindow
 
         foreach (var entry in entries)
         {
-            page.Children.Add(Entry(entry.Icon, entry.Name, _texts.Get("stats.collection.item", StatsFormat.Date(entry.When), CoinFormat.Short(entry.Price))));
+            page.Children.Add(Entry(entry.Icon, entry.Name, _texts.Get("stats.collection.item", StatsFormat.Date(entry.When), entry.Price)));
         }
     }
 

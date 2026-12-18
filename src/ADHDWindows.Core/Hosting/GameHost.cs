@@ -4,6 +4,7 @@ using ADHDWindows.Core.Events;
 using ADHDWindows.Core.Locks;
 using ADHDWindows.Core.Logging;
 using ADHDWindows.Core.Modules;
+using ADHDWindows.Core.Prestige;
 using ADHDWindows.Core.Safety;
 using ADHDWindows.Core.Stats;
 using ADHDWindows.Core.Storage;
@@ -83,6 +84,7 @@ public sealed class GameHost : IDisposable
         // Покупка записывается сразу: после сбоя она не должна пропасть до следующего автосохранения.
         _events.Subscribe<ItemUnlocked>(_ => Save());
         _events.Subscribe<SaveRequested>(_ => Save());
+        _events.Subscribe<CycleResetRequested>(ResetCycle);
         _modules.Start(ModuleLoader.Load(_paths.ModulesDir, _log));
         _events.Publish(new AppStarted());
         _autosave = new Timer(_ => Save(), null, AutosaveInterval, AutosaveInterval);
@@ -135,6 +137,22 @@ public sealed class GameHost : IDisposable
         _log.Warn($"Прогресс сброшен, копия прежнего сохранения: {backup ?? "нет"}");
         _events.Publish(new ProgressReset());
         return backup;
+    }
+
+    /// <summary>
+    /// Новый круг престижа. Пока сбрасываются кошелёк и модули, на диск ничего не пишется, даже автосохранением,
+    /// поэтому сбой посередине оставляет прежнее сохранение нетронутым.
+    /// </summary>
+    private void ResetCycle(CycleResetRequested request)
+    {
+        using (_saves.HoldWrites())
+        {
+            request.Apply();
+            _economy.Reset(request.StartBalance);
+            _events.Publish(new CycleReset());
+        }
+
+        Save();
     }
 
     public void Stop()

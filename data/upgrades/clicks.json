@@ -8,6 +8,7 @@
   // clicks.critical (шанс percent процентов за уровень на доход ×multiplier), clicks.criticalPower (множитель больше на amount),
   // clicks.combo (+percent процентов после after кликов подряд), clicks.wheel (монетка за per делений колеса),
   // time.completionBonus (+percent процентов к бонусу за досмотр за уровень).
+  // Необязательное поле ветки currency: stars — цены в звёздах престижа (stars.json).
   // Эффекты других веток описаны в их файлах.
   // Источники дохода: click, click.right, click.middle, scroll, typing, video, music, game, passive, interest, quest, hardship, event, chest.
   "branch": { "id": "clicks", "name": "Клики", "icon": "cursor", "order": 1 },

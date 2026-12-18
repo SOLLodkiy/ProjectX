@@ -5,7 +5,7 @@ namespace ADHDWindows.Core.Economy;
 
 /// <summary>
 /// Кошелёк в сохранении. Формула для всех источников:
-/// <c>(база + прибавки) × множители улучшений × множители усложнений</c>.
+/// <c>(база + прибавки) × множители улучшений × бонус престижа × множители усложнений</c>.
 /// Баланс не ограничен сверху: при достижении предела типа он просто перестаёт расти.
 /// </summary>
 public sealed class CoinEconomy(IKeyValueStore saves, IEventBus events, TimeProvider clock) : IEconomy
@@ -48,6 +48,19 @@ public sealed class CoinEconomy(IKeyValueStore saves, IEventBus events, TimeProv
         {
             _balance = Math.Max(0, saves.Get<long>(BalanceKey));
             _remainder = Math.Clamp(saves.Get<decimal>(RemainderKey), 0m, 0.999999m);
+        }
+    }
+
+    /// <summary>Новый круг престижа: баланс становится ровно <paramref name="balance"/>. Это не доход и не трата.</summary>
+    public void Reset(long balance)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(balance);
+        lock (_lock)
+        {
+            _balance = balance;
+            _remainder = 0;
+            saves.Set(BalanceKey, _balance);
+            saves.Set(RemainderKey, _remainder);
         }
     }
 

@@ -415,7 +415,12 @@ public sealed class QuestBoardTests
         Assert.Equal([QuestTier.Easy], _quests.Select(quest => quest.Tier));
 
         var offer = new UpgradeOffer(new UpgradeDefinition("x", "b", "X", "", "cursor", "income.bonus", new Dictionary<string, System.Text.Json.JsonElement>(), 10, 1.5m, 1, new Dictionary<string, int>()), 0, 10, []);
-        board.OnShop(new UpgradeShopChanged([new UpgradeShopBranch("b", "B", "cursor", [offer with { NextPrice = null, Level = 1 }])]));
+        board.OnShop(new UpgradeShopChanged(
+        [
+            new UpgradeShopBranch("b", "B", "cursor", [offer with { NextPrice = null, Level = 1 }]),
+            // Улучшение за звёзды заданием не считается: звёзды приносит только престиж.
+            new UpgradeShopBranch("s", "S", "star", [offer with { Upgrade = offer.Upgrade with { Id = "s", Currency = UpgradeCurrency.Stars } }]),
+        ]));
         board.OnCollection(new CollectionChanged([], [new CollectionCatalog(LockKind.Site, 3, 3), new CollectionCatalog(LockKind.Program, 5, 0)]));
         _clock.Advance(TimeSpan.FromMinutes(1));
         board.Tick();

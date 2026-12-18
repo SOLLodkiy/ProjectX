@@ -24,6 +24,7 @@ public sealed class UpgradeShop
     private readonly ILog _log;
     private readonly Lock _lock = new();
     private readonly Dictionary<string, int> _levels;
+    private long _stars;
 
     public UpgradeShop(IReadOnlyList<UpgradeBranch> branches, IEconomy economy, IEventBus events, IKeyValueStore saves, TimeProvider clock, ILog log)
     {
@@ -37,6 +38,56 @@ public sealed class UpgradeShop
         _levels = new Dictionary<string, int>(
             (saves.Get<Dictionary<string, int>>(LevelsKey) ?? []).Where(pair => pair.Value > 0),
             StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// Сколько звёзд ещё не потрачено. Траты считаются по купленным уровням, отдельного счётчика нет:
+    /// поэтому звёзды и улучшения не могут разойтись после сбоя, а подешевевшее улучшение возвращает разницу.
+    /// </summary>
+    public long FreeStars
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return FreeStarsLocked();
+            }
+        }
+    }
+
+    /// <summary>Сколько звёзд игрок получил за всё время.</summary>
+    public void SetStars(long total)
+    {
+        lock (_lock)
+        {
+            if (_stars == total)
+            {
+                return;
+            }
+
+            _stars = total;
+        }
+
+        Publish();
+    }
+
+    /// <summary>
+    /// Новый круг: улучшения за монетки пропадают, ветка за звёзды остаётся. Уровни улучшений, которых нет в данных,
+    /// тоже остаются: неизвестно, чем за них платили.
+    /// </summary>
+    public void ResetCycle()
+    {
+        lock (_lock)
+        {
+            foreach (var upgrade in _upgrades.Values.Where(upgrade => upgrade.Currency == UpgradeCurrency.Coins))
+            {
+                _levels.Remove(upgrade.Id);
+            }
+
+            _saves.Set(LevelsKey, new Dictionary<string, int>(_levels));
+        }
+
+        Publish();
     }
 
     public int LevelOf(string id)
@@ -69,14 +120,16 @@ public sealed class UpgradeShop
     {
         IReadOnlyList<UpgradeLevel> owned;
         IReadOnlyList<UpgradeShopBranch> shop;
+        long stars;
         lock (_lock)
         {
             owned = OwnedLocked();
             shop = SnapshotLocked();
+            stars = FreeStarsLocked();
         }
 
         _events.Publish(new UpgradesChanged(owned));
-        _events.Publish(new UpgradeShopChanged(shop));
+        _events.Publish(new UpgradeShopChanged(shop, stars));
     }
 
     /// <summary>Покупает следующий уровень. Возвращает null при успехе или причину отказа.</summary>
@@ -93,15 +146,16 @@ public sealed class UpgradeShop
                 var upgrade = _upgrades[id];
                 var level = Level(id);
                 var price = upgrade.PriceAt(level);
-                if (_economy.TrySpend(price, SpendReasonPrefix + id))
+                var forStars = upgrade.Currency == UpgradeCurrency.Stars;
+                if (forStars ? FreeStarsLocked() >= price : _economy.TrySpend(price, SpendReasonPrefix + id))
                 {
                     _levels[id] = level + 1;
                     _saves.Set(LevelsKey, new Dictionary<string, int>(_levels));
-                    purchased = new UpgradePurchased(id, upgrade.Name, level + 1, price, _clock.GetUtcNow());
+                    purchased = new UpgradePurchased(id, upgrade.Name, level + 1, price, _clock.GetUtcNow(), upgrade.Currency);
                 }
                 else
                 {
-                    denial = UpgradeDenial.NotEnoughCoins;
+                    denial = forStars ? UpgradeDenial.NotEnoughStars : UpgradeDenial.NotEnoughCoins;
                 }
             }
         }
@@ -117,6 +171,18 @@ public sealed class UpgradeShop
         _events.Publish(purchased);
         Publish();
         return null;
+    }
+
+    private long FreeStarsLocked()
+    {
+        // Вычитание по одному: сумма трат может не поместиться в тип, а остаток ниже нуля не бывает.
+        var free = _stars;
+        foreach (var upgrade in _upgrades.Values.Where(upgrade => upgrade.Currency == UpgradeCurrency.Stars))
+        {
+            free = Math.Max(0, free - upgrade.SpentAt(Level(upgrade.Id)));
+        }
+
+        return free;
     }
 
     private UpgradeDenial? Deny(string id)

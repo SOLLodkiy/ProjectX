@@ -9,7 +9,10 @@ public enum IncomeStep
     /// <summary>Множитель улучшений.</summary>
     Upgrade,
 
-    /// <summary>Множитель усложнений, применяется после улучшений.</summary>
+    /// <summary>Вечный бонус за звёзды престижа.</summary>
+    Prestige,
+
+    /// <summary>Множитель усложнений, применяется последним.</summary>
     Hardship,
 }
 

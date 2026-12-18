@@ -60,7 +60,7 @@ public sealed class StatsModule : IModule
             texts.Get("feed.unlocked", unlocked.Offer.Name, CoinFormat.Short(unlocked.Offer.Price))));
         context.Events.Subscribe<UpgradePurchased>(purchased => recorder.OnUpgrade(
             purchased,
-            texts.Get("feed.upgrade", purchased.Name, purchased.Level, CoinFormat.Short(purchased.Price))));
+            texts.Get(purchased.Currency == UpgradeCurrency.Stars ? "feed.upgrade.stars" : "feed.upgrade", purchased.Name, purchased.Level, CoinFormat.Short(purchased.Price))));
         context.Events.Subscribe<StatsRequested>(_ => context.Events.Publish(new StatsChanged(recorder.Snapshot(context.Economy.Balance))));
 
         _worker = new Thread(Work) { IsBackground = true, Name = "Stats", Priority = ThreadPriority.BelowNormal };

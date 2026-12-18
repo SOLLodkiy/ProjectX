@@ -4,6 +4,7 @@ using ADHDWindows.Core.Hardships;
 using ADHDWindows.Core.Locks;
 using ADHDWindows.Core.Logging;
 using ADHDWindows.Core.Modules;
+using ADHDWindows.Core.Prestige;
 using ADHDWindows.Core.Progress;
 using ADHDWindows.Core.Quests;
 using ADHDWindows.Core.RandomEvents;
@@ -144,6 +145,7 @@ public sealed class SoundModule : IModule
         events.Subscribe<PetFeedDenied>(_ => Play("denied"));
         events.Subscribe<QuestCompleted>(_ => Play("quest"));
         events.Subscribe<LevelReached>(_ => Play("level"));
+        events.Subscribe<PrestigeCompleted>(_ => Play("level"));
         events.Subscribe<AchievementUnlocked>(_ => Play("achievement"));
         events.Subscribe<ChestOpened>(_ => Play("chest"));
         events.Subscribe<RandomEventStarted>(_ => Play("event"));

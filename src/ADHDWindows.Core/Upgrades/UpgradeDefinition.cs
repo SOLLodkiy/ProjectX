@@ -3,6 +3,15 @@ using System.Text.Json;
 
 namespace ADHDWindows.Core.Upgrades;
 
+/// <summary>Чем платят за улучшение.</summary>
+public enum UpgradeCurrency
+{
+    Coins,
+
+    /// <summary>Звёзды престижа.</summary>
+    Stars,
+}
+
 /// <summary>
 /// Улучшение из data/upgrades. <paramref name="Effect"/> — код эффекта, который понимает какой-то модуль,
 /// а <paramref name="Params"/> — его настройки. <paramref name="Requires"/> — уровни других улучшений, нужные для покупки.
@@ -21,6 +30,22 @@ public sealed record UpgradeDefinition(
     int MaxLevel,
     IReadOnlyDictionary<string, int> Requires)
 {
+    /// <summary>В чём цена. Улучшения за звёзды престиж не сбрасывает.</summary>
+    public UpgradeCurrency Currency { get; init; } = UpgradeCurrency.Coins;
+
+    /// <summary>Сколько всего стоят уровни с первого по <paramref name="level"/>.</summary>
+    public long SpentAt(int level)
+    {
+        var total = 0L;
+        for (var bought = 0; bought < level; bought++)
+        {
+            var price = PriceAt(bought);
+            total = price > long.MaxValue - total ? long.MaxValue : total + price;
+        }
+
+        return total;
+    }
+
     /// <summary>Цена покупки уровня <paramref name="level"/> + 1. Слишком большая цена упирается в предел типа.</summary>
     public long PriceAt(int level)
     {

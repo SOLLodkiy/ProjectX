@@ -4,6 +4,7 @@ using ADHDWindows.Core.Input;
 using ADHDWindows.Core.Locks;
 using ADHDWindows.Core.Media;
 using ADHDWindows.Core.Modules;
+using ADHDWindows.Core.Prestige;
 using ADHDWindows.Core.Progress;
 using ADHDWindows.Core.Quests;
 using ADHDWindows.Core.Stats;
@@ -51,6 +52,7 @@ public sealed class ProgressModule : IModule
         context.Events.Subscribe<StatCounted>(tracker.OnCounter);
         context.Events.Subscribe<HardshipStarted>(tracker.OnHardshipStarted);
         context.Events.Subscribe<HardshipEnded>(tracker.OnHardshipEnded);
+        context.Events.Subscribe<CycleReset>(_ => tracker.ResetLevel());
         context.Events.Subscribe<ProgressRequested>(_ => tracker.Publish());
         context.Events.Subscribe<ProgressSettingRequested>(request => tracker.SetSetting(request.Key, request.Value));
 

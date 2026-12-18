@@ -25,6 +25,7 @@ internal sealed class TrayIcon : IDisposable
             }
 
             menu.Items.Add(texts.Get("tray.grantCoins"), null, (_, _) => actions.OnGrantCoins());
+            menu.Items.Add(texts.Get("tray.grantCycle"), null, (_, _) => actions.OnGrantCycle());
             menu.Items.Add(texts.Get("tray.recoveryProbe"), null, (_, _) => actions.OnRecoveryProbe());
             menu.Items.Add(texts.Get("tray.quests.refresh"), null, (_, _) => actions.OnRefreshQuests());
             menu.Items.Add(new ToolStripSeparator());
@@ -133,6 +134,7 @@ internal sealed record TrayActions(
     HudSettings? Hud,
     Action? OnShowcase,
     Action OnGrantCoins,
+    Action OnGrantCycle,
     Action OnRecoveryProbe,
     Action OnRefreshQuests,
     Action OnShop,

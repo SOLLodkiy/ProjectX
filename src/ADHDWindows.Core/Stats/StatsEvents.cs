@@ -1,4 +1,5 @@
 using ADHDWindows.Core.Locks;
+using ADHDWindows.Core.Upgrades;
 
 namespace ADHDWindows.Core.Stats;
 
@@ -24,7 +25,7 @@ public sealed record ProgressReset;
 public sealed record UsageEntry(string Name, double Seconds);
 
 /// <summary>Купленный уровень улучшения: дата и цена.</summary>
-public sealed record UpgradeRecord(string Id, string Name, int Level, long Price, DateTimeOffset When);
+public sealed record UpgradeRecord(string Id, string Name, int Level, long Price, DateTimeOffset When, UpgradeCurrency Currency = UpgradeCurrency.Coins);
 
 /// <summary>Итоги одного дня. <paramref name="Date"/> — местная дата.</summary>
 public sealed record DayStats(DateOnly Date, long Earned, long Spent, long Clicks, double MediaSeconds);

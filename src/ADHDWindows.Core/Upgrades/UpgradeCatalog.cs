@@ -50,10 +50,16 @@ public static partial class UpgradeCatalog
                 continue;
             }
 
+            if (!TryCurrency(info.Currency, out var currency))
+            {
+                log.Error($"Ветка улучшений {key} пропущена: неизвестная валюта {info.Currency}");
+                continue;
+            }
+
             branches.Add((branchId, info.Name.Trim(), info.Icon ?? "star", info.Order));
             foreach (var record in file.Upgrades ?? [])
             {
-                if (Parse(record, branchId, out var problem) is not { } upgrade)
+                if (Parse(record, branchId, currency, out var problem) is not { } upgrade)
                 {
                     log.Error($"Улучшение {record?.Id ?? "без кода"} в {key} пропущено: {problem}");
                 }
@@ -82,7 +88,7 @@ public static partial class UpgradeCatalog
             .ToList();
     }
 
-    private static UpgradeDefinition? Parse(UpgradeRecord? record, string branch, out string problem)
+    private static UpgradeDefinition? Parse(UpgradeRecord? record, string branch, UpgradeCurrency currency, out string problem)
     {
         problem = string.Empty;
         if (record is null || !IsCode(record.Id))
@@ -121,7 +127,10 @@ public static partial class UpgradeCatalog
             record.Price,
             record.Growth,
             record.MaxLevel,
-            requires);
+            requires)
+        {
+            Currency = currency,
+        };
     }
 
     /// <summary>Требование к отсутствующему улучшению или к уровню выше максимального не выполнить никогда.</summary>
@@ -190,6 +199,13 @@ public static partial class UpgradeCatalog
         }
     }
 
+    /// <summary>Без поля currency ветка продаётся за монетки.</summary>
+    private static bool TryCurrency(string? value, out UpgradeCurrency currency)
+    {
+        currency = value == "stars" ? UpgradeCurrency.Stars : UpgradeCurrency.Coins;
+        return value is null or "coins" or "stars";
+    }
+
     private static bool IsCode(string? value) => value is not null && CodePattern().IsMatch(value);
 
     [GeneratedRegex("^[a-z0-9][a-z0-9_.-]*$")]
@@ -197,7 +213,7 @@ public static partial class UpgradeCatalog
 
     internal sealed record BranchFile(BranchInfo? Branch, List<UpgradeRecord?>? Upgrades);
 
-    internal sealed record BranchInfo(string? Id, string? Name, string? Icon, int Order = 0);
+    internal sealed record BranchInfo(string? Id, string? Name, string? Icon, int Order = 0, string? Currency = null);
 
     internal sealed record UpgradeRecord(
         string? Id,

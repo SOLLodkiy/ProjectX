@@ -28,6 +28,9 @@ public partial class App : Application
 {
     private const string DeveloperGrantSource = "developer";
     private const int DeveloperGrant = 1000;
+
+    /// <summary>Столько стоит первый престиж: иначе его пришлось бы ждать несколько дней.</summary>
+    private const int DeveloperCycleGrant = 100_000;
     private const string ManualProbeToken = "tray";
 
     /// <summary>Настройка: сочетание клавиш окна «Логи».</summary>
@@ -121,6 +124,7 @@ public partial class App : Application
                 hudSettings,
                 _designReady ? OpenShowcase : null,
                 () => _host.Economy.Earn(DeveloperGrantSource, DeveloperGrant),
+                () => _host.Economy.Earn(DeveloperGrantSource, DeveloperCycleGrant),
                 () => _host.Events.Publish(new RecoveryProbeRequested(ManualProbeToken)),
                 () => _host.Events.Publish(new QuestsRefreshRequested()),
                 () => _shopScreen.Open(),

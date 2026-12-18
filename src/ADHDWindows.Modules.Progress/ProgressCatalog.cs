@@ -414,7 +414,7 @@ public static class ProgressMetrics
 
     private static readonly string[] Prefixes =
     [
-        "clicks.", "earned.", "media.", "unlocks.", "quests.completed.", "hardships.survived.", ProgramPrefix, "events.", "chests.",
+        "clicks.", "earned.", "media.", "unlocks.", "quests.completed.", "hardships.survived.", ProgramPrefix, "events.", "chests.", "prestige.",
     ];
 
     public static bool IsGauge(string metric) => Gauges.Contains(metric);

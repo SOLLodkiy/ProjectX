@@ -4,6 +4,7 @@ using ADHDWindows.Core.Hardships;
 using ADHDWindows.Core.Input;
 using ADHDWindows.Core.Locks;
 using ADHDWindows.Core.Modules;
+using ADHDWindows.Core.Prestige;
 using ADHDWindows.Core.Progress;
 using ADHDWindows.Core.Upgrades;
 using ADHDWindows.Modules.Hardships.Screen;
@@ -110,6 +111,7 @@ public sealed class CosmeticsModule : IModule
         events.Subscribe<UpgradePurchased>(_ => Celebrate());
         events.Subscribe<ItemUnlocked>(_ => Celebrate());
         events.Subscribe<CosmeticPurchased>(_ => Celebrate());
+        events.Subscribe<PrestigeCompleted>(_ => Celebrate());
 
         context.Log.Info($"Косметики: {items.Count}, у игрока: {items.Count(item => wardrobe.Owns(item.Code))}");
         events.Publish(new HardshipsRequested());
