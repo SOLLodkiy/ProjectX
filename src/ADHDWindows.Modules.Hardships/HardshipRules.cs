@@ -14,6 +14,25 @@ public sealed record LevelRules(double Min, double Max, decimal Bonus, long Skip
 public sealed record ModeRules(decimal Multiplier, double Frequency, double[] Weights);
 
 /// <summary>
+/// Комбо из двух лёгких усложнений: длительность в секундах, бонус, цена пропуска и доля запусков по режимам
+/// (0,1 — каждый десятый). В режиме, которого нет в <paramref name="Chance"/>, комбо не бывает.
+/// </summary>
+public sealed record ComboRules(double Min, double Max, decimal Bonus, long Skip, IReadOnlyDictionary<HardshipMode, double> Chance)
+{
+    public static ComboRules Default { get; } = new(
+        180,
+        180,
+        60,
+        200,
+        new Dictionary<HardshipMode, double> { [HardshipMode.Normal] = 0.1, [HardshipMode.Hardcore] = 0.1 });
+
+    public double ChanceIn(HardshipMode mode) => Chance.GetValueOrDefault(mode);
+
+    internal bool IsValid =>
+        Min > 0 && Max >= Min && Bonus >= 0 && Skip > 0 && Chance is not null && Chance.Values.All(chance => chance is >= 0 and <= 1);
+}
+
+/// <summary>
 /// Правила планировщика из data/hardships/rules.json. Если файла нет или он неверный, действуют значения из идеи 009.
 /// </summary>
 public sealed record HardshipRules(
@@ -23,7 +42,8 @@ public sealed record HardshipRules(
     double PostponeMinutes,
     double FirstDelayMinutes,
     IReadOnlyDictionary<HardshipLevel, LevelRules> Levels,
-    IReadOnlyDictionary<HardshipMode, ModeRules> Modes)
+    IReadOnlyDictionary<HardshipMode, ModeRules> Modes,
+    ComboRules Combo)
 {
     public const string DataKey = "hardships/rules";
 
@@ -45,9 +65,14 @@ public sealed record HardshipRules(
             [HardshipMode.Soft] = new(0.75m, 1, [1, 0, 0]),
             [HardshipMode.Normal] = new(1m, 1, [3, 2, 1]),
             [HardshipMode.Hardcore] = new(1.5m, 1.6, [1, 2, 3]),
-        });
+        },
+        ComboRules.Default);
 
     public ModeRules For(HardshipMode mode) => Modes.TryGetValue(mode, out var rules) ? rules : Default.Modes[mode];
+
+    /// <summary>Правила усложнения: у комбо они свои, у остальных — по уровню.</summary>
+    public LevelRules For(HardshipInfo hardship) =>
+        hardship.IsCombo ? new LevelRules(Combo.Min, Combo.Max, Combo.Bonus, Combo.Skip) : For(hardship.Level);
 
     public LevelRules For(HardshipLevel level) => Levels.TryGetValue(level, out var rules) ? rules : Default.Levels[level];
 
@@ -87,6 +112,13 @@ public sealed record HardshipRules(
             }
         }
 
+        var combo = loaded.Combo ?? ComboRules.Default;
+        if (!combo.IsValid)
+        {
+            log.Error("Неверные правила комбо, действуют значения по умолчанию");
+            combo = ComboRules.Default;
+        }
+
         return new HardshipRules(
             Positive(loaded.IntervalMinutes, Default.IntervalMinutes),
             loaded.SpreadMinutes >= 0 ? loaded.SpreadMinutes : Default.SpreadMinutes,
@@ -94,7 +126,8 @@ public sealed record HardshipRules(
             Positive(loaded.PostponeMinutes, Default.PostponeMinutes),
             loaded.FirstDelayMinutes >= 0 ? loaded.FirstDelayMinutes : Default.FirstDelayMinutes,
             levels,
-            modes);
+            modes,
+            combo);
     }
 
     private static double Positive(double value, double fallback) => value > 0 ? value : fallback;

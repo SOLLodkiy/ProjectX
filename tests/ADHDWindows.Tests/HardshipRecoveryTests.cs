@@ -21,6 +21,7 @@ namespace ADHDWindows.Tests;
 public sealed class HardshipRecoveryTests : IDisposable
 {
     private const string TestHotkey = "Ctrl+Alt+Shift+F9";
+    private const string SkipHotkey = "Ctrl+Alt+Shift+F10";
 
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
@@ -198,6 +199,63 @@ public sealed class HardshipRecoveryTests : IDisposable
         Assert.Contains("Усложнение снято: invisible", AppLog());
     }
 
+    [Fact]
+    public void Killed_app_in_a_combo_restores_both_parts()
+    {
+        var visible = CursorControl.VisiblePixelsOfArrow();
+        var app = StartApp("combo:giantCursor+snail");
+        WaitUntil(() => AppLog().Contains("Усложнение началось: combo:giantCursor+snail"), "комбо");
+        Assert.NotEqual(visible, CursorControl.VisiblePixelsOfArrow());
+        Assert.True(CursorControl.Speed() < _speed || _speed == 1);
+        var watchdog = FindWatchdog();
+
+        app.Kill();
+
+        WaitUntil(() => CursorControl.Speed() == _speed && CursorControl.VisiblePixelsOfArrow() == visible, "возврат курсора и скорости");
+        WaitUntil(() => watchdog.HasExited, "завершение сторожа");
+    }
+
+    [Fact]
+    public void Lava_over_the_taskbar_is_skipped_and_stopped_from_the_keyboard()
+    {
+        var saves = new JsonFileStore(new AppPaths(_temp.Path, UserDir).SavePath, _log);
+        saves.Load();
+        saves.Set(ADHDWindows.Core.Economy.CoinEconomy.BalanceKey, 500L);
+        saves.Flush();
+        var app = StartApp("lava");
+        WaitUntil(() => AppLog().Contains("Усложнение началось: lava"), "лава");
+        var watchdog = FindWatchdog();
+        WaitUntil(() => WatchdogLog().Contains("Горячая клавиша зарегистрирована"), "горячая клавиша");
+
+        // Клавиша пропуска регистрируется уже после запуска усложнения.
+        WaitUntil(
+            () =>
+            {
+                PressTestHotkey(0x79);
+                Thread.Sleep(300);
+                return AppLog().Contains("Усложнение пропущено за 120: lava");
+            },
+            "пропуск лавы с клавиатуры");
+        Assert.Contains("Усложнение снято: lava", AppLog());
+
+        PressTestHotkey();
+        WaitUntil(() => app.HasExited, "выход программы");
+        WaitUntil(() => watchdog.HasExited, "завершение сторожа");
+    }
+
+    [Fact]
+    public void Emergency_hotkey_stops_the_lava()
+    {
+        var app = StartApp("lava");
+        WaitUntil(() => AppLog().Contains("Усложнение началось: lava"), "лава");
+        WaitUntil(() => WatchdogLog().Contains("Горячая клавиша зарегистрирована"), "горячая клавиша");
+
+        PressTestHotkey();
+
+        WaitUntil(() => app.HasExited, "выход программы");
+        Assert.Contains("Усложнение снято: lava", AppLog());
+    }
+
     private IntPtr StartWindow()
     {
         if (!Directory.Exists(Apps))
@@ -253,6 +311,7 @@ public sealed class HardshipRecoveryTests : IDisposable
         var settings = new JsonFileStore(paths.SettingsPath, _log);
         settings.Load();
         settings.Set(Hotkey.SettingKey, TestHotkey);
+        settings.Set("hardships/skipHotkey", SkipHotkey);
 
         // Блокировка не трогает ни программы человека, ни тестовые окна.
         settings.Set("modules/locks/onlyUnder", _temp.Combine("locked"));
@@ -334,20 +393,20 @@ public sealed class HardshipRecoveryTests : IDisposable
         }
     }
 
-    private static void PressTestHotkey()
+    /// <param name="key">Код функциональной клавиши, по умолчанию F9.</param>
+    private static void PressTestHotkey(ushort key = 0x78)
     {
         const ushort control = 0x11;
         const ushort alt = 0x12;
         const ushort shift = 0x10;
-        const ushort f9 = 0x78;
         const uint keyUp = 0x0002;
         NativeInput[] inputs =
         [
             Key(control, 0),
             Key(alt, 0),
             Key(shift, 0),
-            Key(f9, 0),
-            Key(f9, keyUp),
+            Key(key, 0),
+            Key(key, keyUp),
             Key(shift, keyUp),
             Key(alt, keyUp),
             Key(control, keyUp),

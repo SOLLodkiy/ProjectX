@@ -37,7 +37,7 @@ internal sealed class HardshipScreen : IDisposable
             events.Subscribe<HardshipWarned>(warned => Notify(
                 ToastKind.Danger,
                 _texts.Get("hardships.warned.title", Title(warned.Hardship), (int)Math.Ceiling(warned.Delay.TotalSeconds)),
-                _texts.Get($"hardships.{warned.Hardship.Id}.text") + SkipHint(warned.SkipPrice),
+                _texts.HardshipText(warned.Hardship) + SkipHint(warned.SkipPrice),
                 "warning")),
             events.Subscribe<HardshipSkipped>(skipped => Notify(
                 ToastKind.Info,
@@ -183,7 +183,7 @@ internal sealed class HardshipScreen : IDisposable
     private string SkipHint(long price) =>
         price > 0 && SkipHotkey is { } hotkey ? " " + _texts.Get("hardships.warned.skip", hotkey, CoinFormat.Short(price)) : string.Empty;
 
-    private string Title(HardshipInfo info) => _texts.Get($"hardships.{info.Id}.title");
+    private string Title(HardshipInfo info) => _texts.HardshipTitle(info);
 
     private void Notify(ToastKind kind, string title, string text, string icon) => _dispatcher.BeginInvoke(() =>
     {

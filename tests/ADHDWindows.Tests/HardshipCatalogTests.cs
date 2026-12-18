@@ -382,7 +382,7 @@ public sealed class HardshipCatalogTests : IDisposable
         {
             Assert.NotNull(status);
             var catalog = status.Hardships.Select(entry => entry.Hardship).ToList();
-            Assert.Equal(41, catalog.Count);
+            Assert.Equal(44, catalog.Count);
             Assert.Equal(catalog.Count, catalog.Select(info => info.Id).Distinct().Count());
             Assert.All(catalog, info =>
             {
@@ -400,7 +400,15 @@ public sealed class HardshipCatalogTests : IDisposable
             Assert.Equal(restorers.Count, restorers.Distinct().Count());
 
             var arrow = CursorControl.VisiblePixelsOfArrow();
-            foreach (var info in catalog)
+
+            // Кроме случайного комбо — пары, в которых вместе меняются вид, скорость и экран.
+            HardshipInfo Easy(string id) => catalog.Single(info => info.Id == id);
+            var runs = catalog.Concat(
+            [
+                HardshipInfo.Combo(Easy("giantCursor"), Easy("snail")),
+                HardshipInfo.Combo(Easy("clones"), Easy("tinyCursor")),
+            ]);
+            foreach (var info in runs)
             {
                 bus.Publish(new HardshipTestRequested(info.Id));
                 WaitUntil(() => Contains(started, info.Id), $"запуск {info.Id}");
@@ -411,11 +419,11 @@ public sealed class HardshipCatalogTests : IDisposable
                 {
                     Assert.NotEqual(_swapped, MouseButtons.IsSwapped());
                 }
-                else if (info.Id is "snail" or "pollution")
+                else if (info.Ids.Any(id => id is "snail" or "pollution"))
                 {
                     Assert.True(CursorControl.Speed() < _speed || _speed == CursorControl.MinSpeed, info.Id);
                 }
-                else if (info.Resources.HasFlag(HardshipResources.CursorLook) && info.Id is not "blink" and not "upsideDown")
+                else if (info.Resources.HasFlag(HardshipResources.CursorLook) && !info.Ids.Any(id => id is "blink" or "upsideDown"))
                 {
                     Assert.NotEqual(arrow, CursorControl.VisiblePixelsOfArrow());
                 }
@@ -446,8 +454,12 @@ public sealed class HardshipCatalogTests : IDisposable
         {
             lock (list)
             {
-                return list.Any(item => item is string text ? text == id : item is HardshipEnded end && end.Hardship.Id == id);
+                return list.Any(item => Matches(item is HardshipEnded end ? end.Hardship.Id : item as string));
             }
+
+            // Случайное комбо запускается с кодом выпавшей пары.
+            bool Matches(string? found) =>
+                found == id || (id == HardshipInfo.ComboId && found?.StartsWith(HardshipInfo.ComboId + ":", StringComparison.Ordinal) == true);
         }
     }
 

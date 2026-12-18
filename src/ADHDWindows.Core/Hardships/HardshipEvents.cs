@@ -58,7 +58,36 @@ public enum HardshipResources
 /// <summary>
 /// Описание усложнения. Название и описание лежат в текстах: <c>hardships.{Id}.title</c> и <c>hardships.{Id}.text</c>.
 /// </summary>
-public sealed record HardshipInfo(string Id, HardshipLevel Level, HardshipResources Resources);
+public sealed record HardshipInfo(string Id, HardshipLevel Level, HardshipResources Resources)
+{
+    /// <summary>Код комбо в настройках и меню. Код конкретной пары — <c>combo:первое+второе</c>.</summary>
+    public const string ComboId = "combo";
+
+    private const string PairPrefix = ComboId + ":";
+
+    /// <summary>Усложнения комбо, у обычного усложнения список пуст.</summary>
+    public IReadOnlyList<HardshipInfo> Parts { get; init; } = [];
+
+    public bool IsCombo => Parts.Count > 0;
+
+    /// <summary>Коды модулей, которые работают: у комбо — всех его частей, иначе свой.</summary>
+    public IEnumerable<string> Ids => IsCombo ? Parts.Select(part => part.Id) : [Id];
+
+    /// <summary>Комбо из двух усложнений, которые идут одновременно. Порядок частей на код не влияет.</summary>
+    public static HardshipInfo Combo(HardshipInfo first, HardshipInfo second)
+    {
+        HardshipInfo[] parts = [.. new[] { first, second }.OrderBy(part => part.Id, StringComparer.Ordinal)];
+        var level = first.Level > second.Level ? first.Level : second.Level;
+        return new HardshipInfo($"{PairPrefix}{parts[0].Id}+{parts[1].Id}", level, first.Resources | second.Resources) { Parts = parts };
+    }
+
+    /// <summary>Можно ли совместить: оба лёгкие и не делят ни одного ресурса.</summary>
+    public static bool CanCombine(HardshipInfo first, HardshipInfo second) =>
+        first is { Level: HardshipLevel.Easy, IsCombo: false }
+        && second is { Level: HardshipLevel.Easy, IsCombo: false }
+        && first.Id != second.Id
+        && (first.Resources & second.Resources) == HardshipResources.None;
+}
 
 /// <summary>Планировщику нужен список усложнений. Каждый модуль усложнения отвечает <see cref="HardshipOffered"/>.</summary>
 public sealed record HardshipsRequested;

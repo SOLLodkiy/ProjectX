@@ -174,7 +174,11 @@ public sealed class PetModule : IModule
         });
         events.Subscribe<HardshipEnded>(ended =>
         {
-            _screenBusy.TryRemove("hardship." + ended.Hardship.Id, out _);
+            foreach (var id in ended.Hardship.Ids)
+            {
+                _screenBusy.TryRemove("hardship." + id, out _);
+            }
+
             if (ended.Reason == HardshipEndReason.Survived)
             {
                 React(PetMood.Happy, "hardship");

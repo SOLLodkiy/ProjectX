@@ -12,8 +12,8 @@ using ADHDWindows.Core.Upgrades;
 namespace ADHDWindows.Modules.Hardships;
 
 /// <summary>
-/// Планировщик усложнений: раз в интервал с разбросом предупреждает, затем включает одно усложнение и снимает его
-/// по истечении времени. Режим задаёт множитель всего дохода. Ограничения безопасности и «Не беспокоить» откладывают
+/// Планировщик усложнений: раз в интервал с разбросом предупреждает, затем включает одно усложнение (или комбо из двух
+/// лёгких) и снимает его по истечении времени. Режим задаёт множитель всего дохода. Ограничения безопасности и «Не беспокоить» откладывают
 /// усложнение, а работающее снимают. Методы можно вызывать из любого потока; события рассылаются вне замка.
 /// </summary>
 public sealed class HardshipScheduler : IDisposable
@@ -42,6 +42,9 @@ public sealed class HardshipScheduler : IDisposable
     /// <summary>Эффект улучшения: щит отменяет одно усложнение раз в <c>hours</c> часов, делённых на уровень.</summary>
     public const string ShieldEffect = "hardships.shield";
 
+    /// <summary>Комбо в списке усложнений: выключается как одно усложнение, запуск вручную берёт случайную пару.</summary>
+    private static readonly HardshipInfo AnyCombo = new(HardshipInfo.ComboId, HardshipLevel.Easy, HardshipResources.None);
+
     private const decimal MaxShorterPercent = 50;
 
     /// <summary>Повтор после усложнения, которое не смогло включиться.</summary>
@@ -69,7 +72,7 @@ public sealed class HardshipScheduler : IDisposable
     private DateTimeOffset _startsAt;
     private HardshipInfo? _active;
     private DateTimeOffset _endsAt;
-    private string? _lastId;
+    private HardshipInfo? _last;
     private IReadOnlyList<UpgradeLevel> _owned = [];
     private bool _skipping;
     private string? _blocked;
@@ -254,7 +257,7 @@ public sealed class HardshipScheduler : IDisposable
                         _warned = chosen;
                         var delay = TimeSpan.FromSeconds(_rules.WarningSeconds + (double)UpgradeEffects.Total(_owned, WarningEffect, "seconds"));
                         _startsAt = now + delay;
-                        actions.Add(() => _events.Publish(new HardshipWarned(chosen, delay, _rules.For(chosen.Level).Skip)));
+                        actions.Add(() => _events.Publish(new HardshipWarned(chosen, delay, _rules.For(chosen).Skip)));
                     }
 
                     actions.Add(PublishStatus);
@@ -290,7 +293,7 @@ public sealed class HardshipScheduler : IDisposable
             }
 
             _warned = null;
-            chosen = id is null ? PickAny() : _offered.GetValueOrDefault(id);
+            chosen = id is null ? PickAny() : Find(id);
         }
 
         actions.ForEach(action => action());
@@ -323,7 +326,7 @@ public sealed class HardshipScheduler : IDisposable
             _skipping = true;
         }
 
-        var price = _rules.For(target.Level).Skip;
+        var price = _rules.For(target).Skip;
         var paid = false;
         try
         {
@@ -429,12 +432,12 @@ public sealed class HardshipScheduler : IDisposable
             }
 
             _settings.Set(DisabledSetting, _disabled.Order(StringComparer.Ordinal).ToArray());
-            if (!enabled && _active?.Id == id)
+            if (!enabled && Involves(_active, id))
             {
-                finish = Finish(_active, HardshipEndReason.Cancelled, now);
+                finish = Finish(_active!, HardshipEndReason.Cancelled, now);
             }
 
-            if (!enabled && _warned?.Id == id)
+            if (!enabled && Involves(_warned, id))
             {
                 _warned = null;
                 Reschedule(now + Postpone());
@@ -492,7 +495,13 @@ public sealed class HardshipScheduler : IDisposable
         HardshipStatus status;
         lock (_lock)
         {
-            var entries = _offered.Values
+            var offered = _offered.Values.AsEnumerable();
+            if (Pairs(_offered.Values).Count > 0)
+            {
+                offered = offered.Append(AnyCombo);
+            }
+
+            var entries = offered
                 .OrderBy(info => info.Level)
                 .ThenBy(info => info.Id, StringComparer.Ordinal)
                 .Select(info => new HardshipEntry(info, !_disabled.Contains(info.Id)))
@@ -506,7 +515,7 @@ public sealed class HardshipScheduler : IDisposable
                 _mode == HardshipMode.Off ? null : _warned is null ? _next : _startsAt,
                 _quietUntil,
                 _blocked,
-                (_active ?? _warned) is { } skippable ? _rules.For(skippable.Level).Skip : null);
+                (_active ?? _warned) is { } skippable ? _rules.For(skippable).Skip : null);
         }
 
         _events.Publish(status);
@@ -535,17 +544,10 @@ public sealed class HardshipScheduler : IDisposable
 
     private void Launch(HardshipInfo hardship, DateTimeOffset now)
     {
+        // Не включилась одна часть комбо — не работает всё комбо.
+        var failed = !hardship.Ids.All(Begin);
         lock (_lock)
         {
-            _failed.Remove(hardship.Id);
-        }
-
-        // Модуль усложнения отвечает синхронно: ошибку включения он присылает в этом же вызове.
-        _events.Publish(new HardshipStartRequested(hardship.Id));
-        bool failed;
-        lock (_lock)
-        {
-            failed = _failed.Remove(hardship.Id);
             if (failed)
             {
                 Reschedule(now + RetryAfterFailure);
@@ -553,14 +555,14 @@ public sealed class HardshipScheduler : IDisposable
             else
             {
                 _active = hardship;
-                _lastId = hardship.Id;
-                _endsAt = now + Duration(hardship.Level);
+                _last = hardship;
+                _endsAt = now + Duration(hardship);
             }
         }
 
         if (failed)
         {
-            _events.Publish(new HardshipStopRequested(hardship.Id));
+            StopAll(hardship);
             _events.Publish(new HardshipEnded(hardship, HardshipEndReason.Failed, 0));
             _log.Warn($"Усложнение не включилось: {hardship.Id}");
         }
@@ -573,15 +575,39 @@ public sealed class HardshipScheduler : IDisposable
         PublishStatus();
     }
 
+    /// <summary>Просит модуль включить усложнение. False — не смог.</summary>
+    private bool Begin(string id)
+    {
+        lock (_lock)
+        {
+            _failed.Remove(id);
+        }
+
+        // Модуль усложнения отвечает синхронно: ошибку включения он присылает в этом же вызове.
+        _events.Publish(new HardshipStartRequested(id));
+        lock (_lock)
+        {
+            return !_failed.Remove(id);
+        }
+    }
+
+    private void StopAll(HardshipInfo hardship)
+    {
+        foreach (var id in hardship.Ids.Reverse())
+        {
+            _events.Publish(new HardshipStopRequested(id));
+        }
+    }
+
     /// <summary>Меняет состояние под замком и возвращает рассылку событий, которую нужно выполнить вне замка.</summary>
     private Action Finish(HardshipInfo hardship, HardshipEndReason reason, DateTimeOffset now)
     {
         _active = null;
         Reschedule(now + (reason == HardshipEndReason.Interrupted ? Postpone() : Delay()));
-        var bonus = reason == HardshipEndReason.Survived ? _rules.For(hardship.Level).Bonus : 0;
+        var bonus = reason == HardshipEndReason.Survived ? _rules.For(hardship).Bonus : 0;
         return () =>
         {
-            _events.Publish(new HardshipStopRequested(hardship.Id));
+            StopAll(hardship);
             var earned = bonus > 0 ? _economy.Earn(BonusSource, bonus) : 0;
             _log.Info($"Усложнение закончилось: {hardship.Id}, {reason}, бонус {earned}");
             _events.Publish(new HardshipEnded(hardship, reason, earned));
@@ -589,20 +615,28 @@ public sealed class HardshipScheduler : IDisposable
         };
     }
 
-    private bool CanRun(HardshipInfo hardship) =>
-        _mode != HardshipMode.Off
+    private bool CanRun(HardshipInfo hardship) => hardship.IsCombo
+        ? _rules.Combo.ChanceIn(_mode) > 0 && !_disabled.Contains(HardshipInfo.ComboId) && hardship.Parts.All(CanRun)
+        : _mode != HardshipMode.Off
         && !_disabled.Contains(hardship.Id)
         && _offered.ContainsKey(hardship.Id)
         && _rules.For(_mode).Weights[(int)hardship.Level] > 0;
 
     private HardshipInfo? Pick()
     {
+        // Комбо решается отдельно от уровней: его доля не зависит от числа пар и весов режима.
+        var pairs = Pairs(_offered.Values).Where(CanRun).Where(pair => pair.Id != _last?.Id).ToList();
+        if (pairs.Count > 0 && _random.NextDouble() < _rules.Combo.ChanceIn(_mode))
+        {
+            return pairs[_random.Next(pairs.Count)];
+        }
+
         var candidates = _offered.Values.Where(CanRun).ToList();
 
         // Одно и то же усложнение два раза подряд надоедает, если есть другие.
-        if (candidates.Count > 1)
+        if (candidates.Any(info => !Involves(_last, info.Id)))
         {
-            candidates.RemoveAll(info => info.Id == _lastId);
+            candidates.RemoveAll(info => Involves(_last, info.Id));
         }
 
         if (candidates.Count == 0)
@@ -626,6 +660,37 @@ public sealed class HardshipScheduler : IDisposable
         }
 
         return candidates[^1];
+    }
+
+    /// <summary>Все пары, которые можно совместить.</summary>
+    private static List<HardshipInfo> Pairs(IEnumerable<HardshipInfo> hardships)
+    {
+        var all = hardships.OrderBy(info => info.Id, StringComparer.Ordinal).ToList();
+        return
+        [
+            .. all.SelectMany((first, index) => all
+                .Skip(index + 1)
+                .Where(second => HardshipInfo.CanCombine(first, second))
+                .Select(second => HardshipInfo.Combo(first, second))),
+        ];
+    }
+
+    /// <summary>Относится ли код к усложнению: он сам, часть комбо или любое комбо.</summary>
+    private static bool Involves(HardshipInfo? hardship, string id) =>
+        hardship is not null && (hardship.Id == id || hardship.Ids.Contains(id) || (hardship.IsCombo && id == HardshipInfo.ComboId));
+
+    /// <summary>Усложнение для запуска вручную: обычное, случайное комбо или пара вида <c>combo:wind+snow</c>.</summary>
+    private HardshipInfo? Find(string id)
+    {
+        if (_offered.TryGetValue(id, out var single))
+        {
+            return single;
+        }
+
+        var pairs = Pairs(_offered.Values);
+        return id == HardshipInfo.ComboId
+            ? pairs.Count == 0 ? null : pairs[_random.Next(pairs.Count)]
+            : pairs.Find(pair => pair.Id == id);
     }
 
     private HardshipInfo? PickAny()
@@ -659,9 +724,9 @@ public sealed class HardshipScheduler : IDisposable
     private TimeSpan Postpone() =>
         TimeSpan.FromMinutes(_settings.Get<double?>(PostponeSetting) is > 0 and < 24 * 60 and var custom ? custom : _rules.PostponeMinutes);
 
-    private TimeSpan Duration(HardshipLevel level)
+    private TimeSpan Duration(HardshipInfo hardship)
     {
-        var rules = _rules.For(level);
+        var rules = _rules.For(hardship);
         var shorter = Math.Clamp(UpgradeEffects.Total(_owned, DurationEffect, "percent"), 0, MaxShorterPercent);
         return TimeSpan.FromSeconds(rules.Min + (_random.NextDouble() * (rules.Max - rules.Min))) * (double)(1 - (shorter / 100));
     }
@@ -714,7 +779,8 @@ public sealed class HardshipScheduler : IDisposable
         _events.Publish(new HudStatusChanged(HudSlot.Hardship, text));
     }
 
-    private string Title(HardshipInfo info) => _texts.Get($"hardships.{info.Id}.title");
+    /// <summary>Название для HUD. Два названия комбо туда не помещаются.</summary>
+    private string Title(HardshipInfo info) => _texts.HardshipTitle(info.IsCombo ? AnyCombo : info);
 
     private static string Clock(TimeSpan left)
     {

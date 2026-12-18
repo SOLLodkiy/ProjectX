@@ -84,10 +84,14 @@ public sealed class CosmeticsModule : IModule
         });
         events.Subscribe<HardshipEnded>(ended =>
         {
-            if (_cursorHardships.TryRemove(ended.Hardship.Id, out _))
+            // Комбо включает свои части по отдельности, а заканчивается одним событием.
+            foreach (var id in ended.Hardship.Ids)
             {
-                _skin.Resume(ended.Hardship.Id);
-                UpdatePause();
+                if (_cursorHardships.TryRemove(id, out _))
+                {
+                    _skin.Resume(id);
+                    UpdatePause();
+                }
             }
         });
         events.Subscribe<HardshipStatus>(status =>
