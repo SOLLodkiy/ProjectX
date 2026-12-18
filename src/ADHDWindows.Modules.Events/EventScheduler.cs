@@ -5,6 +5,7 @@ using ADHDWindows.Core.Logging;
 using ADHDWindows.Core.RandomEvents;
 using ADHDWindows.Core.Stats;
 using ADHDWindows.Core.Storage;
+using ADHDWindows.Core.Upgrades;
 
 namespace ADHDWindows.Modules.Events;
 
@@ -34,6 +35,14 @@ public sealed class EventScheduler : IDisposable
     /// <summary>Вариант события, которое игрок открыл сам.</summary>
     public const string ManualVariant = RandomEventVariants.Manual;
 
+    /// <summary>Эффект улучшения: событие <c>event</c> выпадает на <c>percent</c> процентов за уровень чаще.</summary>
+    public const string WeightEffect = "events.weight";
+
+    /// <summary>Эффект улучшения: между событиями на <c>percent</c> процентов за уровень меньше времени.</summary>
+    public const string SpeedEffect = "events.speed";
+
+    private const decimal MaxSpeedPercent = 50;
+
     private readonly EventRules _rules;
     private readonly IEventBus _events;
     private readonly IKeyValueStore _saves;
@@ -52,6 +61,7 @@ public sealed class EventScheduler : IDisposable
     private DateTimeOffset _next;
     private EventDay _day;
     private Running? _active;
+    private IReadOnlyList<UpgradeLevel> _owned = [];
     private string? _lastId;
     private string? _blocked;
 
@@ -160,6 +170,15 @@ public sealed class EventScheduler : IDisposable
         }
 
         PublishStatus();
+    }
+
+    /// <summary>Купленные улучшения: частота событий и шансы отдельных событий.</summary>
+    public void SetUpgrades(IReadOnlyList<UpgradeLevel> owned)
+    {
+        lock (_lock)
+        {
+            _owned = owned;
+        }
     }
 
     /// <summary>Новости усложнений: идёт ли усложнение, «Не беспокоить», когда следующее.</summary>
@@ -546,7 +565,7 @@ public sealed class EventScheduler : IDisposable
 
     private RandomEventInfo? Choose(List<RandomEventInfo> candidates, bool weighted)
     {
-        var weights = candidates.Select(info => weighted ? _rules.For(info.Id).Weight : 1).ToList();
+        var weights = candidates.Select(info => weighted ? _rules.For(info.Id).Weight * Luck(info.Id) : 1).ToList();
         var total = weights.Sum();
         if (total <= 0)
         {
@@ -662,6 +681,10 @@ public sealed class EventScheduler : IDisposable
         return Finish(active, RandomEventEndReason.Interrupted, 0);
     }
 
+    private double Luck(string id) => 1 + (double)(UpgradeEffects.Of(_owned, WeightEffect)
+        .Where(item => item.Upgrade.Strings("event").Contains(id, StringComparer.Ordinal))
+        .Sum(item => item.Level * item.Upgrade.Number("percent")) / 100);
+
     private TimeSpan Interval()
     {
         var frequency = _rules.FrequencyOf(_frequency);
@@ -674,7 +697,8 @@ public sealed class EventScheduler : IDisposable
         var frequency = _rules.FrequencyOf(_frequency);
         var scale = frequency > 0 ? 1 / frequency : 1;
         var minutes = _rules.IntervalMinutes + ((_random.NextDouble() * 2) - 1) * _rules.SpreadMinutes;
-        return TimeSpan.FromMinutes(minutes * scale);
+        var faster = Math.Clamp(UpgradeEffects.Total(_owned, SpeedEffect, "percent"), 0, MaxSpeedPercent);
+        return TimeSpan.FromMinutes(minutes * scale * (double)(1 - (faster / 100)));
     }
 
     private void Reschedule(DateTimeOffset next)

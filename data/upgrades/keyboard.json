@@ -1,0 +1,52 @@
+{
+  // Доход за набор текста: считается только число нажатий, сами клавиши нигде не сохраняются. Формат записей описан в clicks.json.
+  // Эффекты: keyboard.typing (монетка за каждые per нажатий), keyboard.session (+percent процентов за уровень, если печатать дольше minutes минут).
+  "branch": { "id": "keyboard", "name": "Клавиатура", "icon": "keyboard", "order": 3 },
+  "upgrades": [
+    {
+      "id": "keyboard.typing",
+      "name": "Печатная машинка",
+      "description": "Монетка за каждые 25 нажатий клавиш. Что именно напечатано, программа не запоминает.",
+      "icon": "keyboard",
+      "effect": "keyboard.typing",
+      "params": { "per": 25 },
+      "price": 250
+    },
+    {
+      "id": "keyboard.plus",
+      "name": "Слепая печать",
+      "description": "+1 монетка к доходу за набор за уровень.",
+      "icon": "keyboard",
+      "effect": "income.bonus",
+      "params": { "source": "typing", "amount": 1 },
+      "price": 200,
+      "growth": 1.8,
+      "maxLevel": 5,
+      "requires": { "keyboard.typing": 1 }
+    },
+    {
+      "id": "keyboard.session",
+      "name": "Муза",
+      "description": "Если печатать дольше 10 минут без перерыва, набор приносит на 25% больше за уровень.",
+      "icon": "book",
+      "effect": "keyboard.session",
+      "params": { "percent": 25, "minutes": 10 },
+      "price": 400,
+      "growth": 1.9,
+      "maxLevel": 4,
+      "requires": { "keyboard.typing": 1 }
+    },
+    {
+      "id": "keyboard.power",
+      "name": "Роман в трёх томах",
+      "description": "+25% к монеткам за набор текста за уровень.",
+      "icon": "book",
+      "effect": "income.multiplier",
+      "params": { "source": "typing", "percent": 25 },
+      "price": 900,
+      "growth": 2,
+      "maxLevel": 4,
+      "requires": { "keyboard.plus": 3 }
+    }
+  ]
+}

@@ -56,7 +56,7 @@ public sealed class ProgressCatalogTests : IDisposable
             .Where(line => line.StartsWith("sprite ", StringComparison.Ordinal))
             .Select(line => line.Split(' ')[1])
             .ToHashSet();
-        Assert.True(catalog.Achievements.Count >= 50);
+        Assert.True(catalog.Achievements.Count >= 100);
         Assert.Contains(catalog.Achievements, achievement => achievement.Hidden && achievement.HasHours);
         Assert.All(catalog.Achievements, achievement => Assert.Contains(achievement.Icon, sprites));
         Assert.All(catalog.WeeklyGoals, goal => Assert.Contains(goal.Icon, sprites));

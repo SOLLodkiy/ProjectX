@@ -1,6 +1,6 @@
 namespace ADHDWindows.Core.Quests;
 
-/// <summary>Сложность задания. У каждой сложности свой таймер обновления и одно задание за раз.</summary>
+/// <summary>Сложность задания. У каждой сложности свой таймер обновления и одно задание за раз, а с улучшениями — больше.</summary>
 public enum QuestTier
 {
     Easy,
@@ -47,9 +47,13 @@ public sealed record QuestView(
 
 /// <summary>
 /// Текущие задания всех сложностей, по порядку сложности. Приходит при изменениях и по запросу.
-/// <paramref name="Chain"/> — сколько заданий выполнено подряд в текущей цепочке, <paramref name="ChainGoal"/> — длина цепочки.
+/// <paramref name="Chain"/> — сколько заданий выполнено подряд в текущей цепочке, <paramref name="ChainGoal"/> — длина цепочки,
+/// <paramref name="Rerolls"/> — сколько бесплатных смен задания осталось сегодня, null — улучшение не куплено.
 /// </summary>
-public sealed record QuestsChanged(IReadOnlyList<QuestView> Quests, int Chain = 0, int ChainGoal = 3);
+public sealed record QuestsChanged(IReadOnlyList<QuestView> Quests, int Chain = 0, int ChainGoal = 3, int? Rerolls = null);
+
+/// <summary>Игрок просит бесплатно сменить невыполненное задание с кодом выдачи <paramref name="Id"/>.</summary>
+public sealed record QuestRerollRequested(string Id);
 
 /// <summary>Окну нужны текущие задания. Владелец заданий отвечает <see cref="QuestsChanged"/>.</summary>
 public sealed record QuestsRequested;

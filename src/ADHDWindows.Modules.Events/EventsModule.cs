@@ -2,6 +2,7 @@ using ADHDWindows.Core.Events;
 using ADHDWindows.Core.Hardships;
 using ADHDWindows.Core.Modules;
 using ADHDWindows.Core.RandomEvents;
+using ADHDWindows.Core.Upgrades;
 using ADHDWindows.Platform;
 
 namespace ADHDWindows.Modules.Events;
@@ -60,6 +61,8 @@ public sealed class EventsModule : IModule
             Random.Shared,
             context.Log);
 
+        context.Events.Subscribe<UpgradesChanged>(change => scheduler.SetUpgrades(change.Owned));
+        context.Events.Publish(new UpgradesRequested());
         context.Events.Subscribe<RandomEventOffered>(offered => scheduler.Offer(offered.Event));
         context.Events.Subscribe<RandomEventFinished>(scheduler.OnFinished);
         context.Events.Subscribe<RandomEventFailed>(scheduler.OnFailed);

@@ -1,6 +1,7 @@
 using ADHDWindows.Core.Events;
 using ADHDWindows.Core.Hardships;
 using ADHDWindows.Core.Modules;
+using ADHDWindows.Core.Upgrades;
 using ADHDWindows.Platform;
 
 namespace ADHDWindows.Modules.Hardships;
@@ -58,6 +59,8 @@ public sealed class HardshipsModule : IModule
             Random.Shared,
             context.Log);
 
+        context.Events.Subscribe<UpgradesChanged>(change => scheduler.SetUpgrades(change.Owned));
+        context.Events.Publish(new UpgradesRequested());
         context.Events.Subscribe<HardshipOffered>(offered => scheduler.Offer(offered.Hardship));
         context.Events.Subscribe<HardshipFailed>(scheduler.OnFailed);
         context.Events.Subscribe<HardshipStatusRequested>(_ => scheduler.PublishStatus());

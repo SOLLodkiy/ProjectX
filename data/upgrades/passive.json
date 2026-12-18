@@ -1,0 +1,54 @@
+{
+  // Доход просто за включённую программу. Формат записей описан в clicks.json.
+  // Эффекты: passive.generator (amount монеток в минуту за уровень), passive.interest (раз в час percent процентов баланса, не больше cap монеток за уровень).
+  "branch": { "id": "passive", "name": "Пассив", "icon": "piggy", "order": 4 },
+  "upgrades": [
+    {
+      "id": "passive.generator",
+      "name": "Монетный генератор",
+      "description": "+1 монетка в минуту за уровень, пока программа включена.",
+      "icon": "gear",
+      "effect": "passive.generator",
+      "params": { "amount": 1 },
+      "price": 400,
+      "growth": 1.6,
+      "maxLevel": 10
+    },
+    {
+      "id": "passive.grease",
+      "name": "Смазка шестерёнок",
+      "description": "Генератор приносит на 25% больше за уровень.",
+      "icon": "gear",
+      "effect": "income.multiplier",
+      "params": { "source": "passive", "percent": 25 },
+      "price": 1200,
+      "growth": 2,
+      "maxLevel": 4,
+      "requires": { "passive.generator": 3 }
+    },
+    {
+      "id": "passive.interest",
+      "name": "Копилка",
+      "description": "Раз в час +0,5% от баланса за уровень, но не больше 50 монеток за уровень.",
+      "icon": "piggy",
+      "effect": "passive.interest",
+      "params": { "percent": 0.5, "cap": 50 },
+      "price": 800,
+      "growth": 2,
+      "maxLevel": 5,
+      "requires": { "passive.generator": 1 }
+    },
+    {
+      "id": "passive.banker",
+      "name": "Свой банк",
+      "description": "Проценты с накоплений больше на 20% за уровень.",
+      "icon": "piggy",
+      "effect": "income.multiplier",
+      "params": { "source": "interest", "percent": 20 },
+      "price": 3000,
+      "growth": 2.2,
+      "maxLevel": 3,
+      "requires": { "passive.interest": 3 }
+    }
+  ]
+}

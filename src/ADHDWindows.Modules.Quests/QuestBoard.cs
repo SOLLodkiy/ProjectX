@@ -48,13 +48,20 @@ public sealed record QuestState(
     string? GameKey = null,
     string? GameName = null,
     string? Url = null,
-    double[][]? Heard = null)
+    double[][]? Heard = null,
+    int Slot = 0)
 {
+    /// <summary>Место задания на доске: у сложности их может быть несколько.</summary>
+    internal (QuestTier Tier, int Slot) Place => (Tier, Slot);
+
     public QuestView View() => new(Id, Template, Tier, Title, Icon, Progress, Goal, Unit, Reward, Issued, Refresh, Completed, Url);
 }
 
+/// <summary>Сколько бесплатных смен задания использовано за местный день.</summary>
+public sealed record QuestRerolls(DateOnly Date, int Used);
+
 /// <summary>
-/// Доска заданий: одно задание на каждую сложность. Таймер сложности меняет задание на новое, выполнено оно или нет.
+/// Доска заданий: одно задание на каждую сложность, с улучшениями — больше. Таймер сложности меняет задание на новое, выполнено оно или нет.
 /// Задание выдаётся, только если его можно выполнить. Награда приходит ровно один раз.
 /// Методы можно вызывать из любого потока, события рассылаются вне замка.
 /// </summary>
@@ -71,6 +78,22 @@ public sealed class QuestBoard : IDisposable
     /// <summary>Источник дохода наград за задания.</summary>
     public const string RewardSource = "quest";
 
+    /// <summary>Эффект улучшения: ещё одно место для задания сложности <c>tier</c> за уровень.</summary>
+    public const string SlotsEffect = "quests.slots";
+
+    /// <summary>Эффект улучшения: задания сменяются на <c>percent</c> процентов за уровень быстрее.</summary>
+    public const string SpeedEffect = "quests.speed";
+
+    /// <summary>Эффект улучшения: <c>count</c> бесплатных смен задания в день за уровень.</summary>
+    public const string RerollEffect = "quests.reroll";
+
+    /// <summary>Ключ сохранения: бесплатные смены за сегодня.</summary>
+    public const string RerollsKey = "rerolls";
+
+    /// <summary>Больше мест на сложность не даёт никакая сумма улучшений: окно заданий не бесконечное.</summary>
+    public const int MaxSlots = 3;
+
+    private const decimal MaxSpeedPercent = 50;
     private const int RewardStep = 5;
 
     /// <summary>Если подходящих шаблонов нет, следующая попытка — через эту паузу, а не каждую секунду.</summary>
@@ -101,8 +124,10 @@ public sealed class QuestBoard : IDisposable
     private readonly Random _random;
     private readonly ILog _log;
     private readonly Lock _lock = new();
-    private readonly Dictionary<QuestTier, QuestState> _active = [];
-    private readonly Dictionary<QuestTier, DateTimeOffset> _retryAt = [];
+    private readonly Dictionary<(QuestTier Tier, int Slot), QuestState> _active = [];
+    private readonly Dictionary<(QuestTier Tier, int Slot), DateTimeOffset> _retryAt = [];
+    private IReadOnlyList<UpgradeLevel> _owned = [];
+    private QuestRerolls _rerolls;
     private readonly DateTimeOffset _startedAt;
     private IReadOnlyList<GameInstall>? _games;
     private HashSet<string>? _unlockedGames;
@@ -146,13 +171,14 @@ public sealed class QuestBoard : IDisposable
             .Select(template => template.Url!)
             .Distinct(StringComparer.Ordinal)];
         _chain = Math.Clamp(saves.Get<int>(ChainKey), 0, ChainGoal - 1);
+        _rerolls = saves.Get<QuestRerolls>(RerollsKey) ?? new QuestRerolls(Today(), 0);
 
         foreach (var state in saves.Get<List<QuestState>>(ActiveKey) ?? [])
         {
             // Шаблон мог пропасть из данных: такое задание не отследить, его заменит новое.
-            if (_templates.TryGetValue(state.Template, out var template) && template.Tier == state.Tier)
+            if (_templates.TryGetValue(state.Template, out var template) && template.Tier == state.Tier && state.Slot is >= 0 and < MaxSlots)
             {
-                _active[state.Tier] = state;
+                _active[state.Place] = state;
             }
         }
     }
@@ -209,9 +235,9 @@ public sealed class QuestBoard : IDisposable
         {
             if (now - _startedAt >= _options.Warmup)
             {
-                foreach (var tier in Enum.GetValues<QuestTier>())
+                foreach (var place in Places())
                 {
-                    var due = _active.TryGetValue(tier, out var current) ? now >= current.Refresh : now >= _retryAt.GetValueOrDefault(tier);
+                    var due = _active.TryGetValue(place, out var current) ? now >= current.Refresh : now >= _retryAt.GetValueOrDefault(place);
                     if (due && current is { Completed: false } && _chain > 0)
                     {
                         // Невыполненное задание сменилось по таймеру: цепочка прервана.
@@ -219,7 +245,7 @@ public sealed class QuestBoard : IDisposable
                         _chain = 0;
                     }
 
-                    if (due && Issue(tier, now, now + Interval(tier)) is { } quest)
+                    if (due && Issue(place, now, now + Interval(place.Tier)) is { } quest)
                     {
                         issued.Add(quest);
                     }
@@ -247,13 +273,65 @@ public sealed class QuestBoard : IDisposable
         lock (_lock)
         {
             var now = _clock.GetUtcNow();
-            foreach (var tier in _active.Keys.ToList())
+            foreach (var place in _active.Keys.ToList())
             {
-                _active[tier] = _active[tier] with { Refresh = now };
+                _active[place] = _active[place] with { Refresh = now };
             }
 
             _retryAt.Clear();
         }
+    }
+
+    /// <summary>Купленные улучшения: места для заданий, скорость смены, бесплатные смены.</summary>
+    public void OnUpgrades(IReadOnlyList<UpgradeLevel> owned)
+    {
+        lock (_lock)
+        {
+            _owned = owned;
+            _changed = true;
+        }
+    }
+
+    /// <summary>Сколько бесплатных смен осталось сегодня. Null — улучшение не куплено.</summary>
+    public int? Rerolls
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return RerollsLocked();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Бесплатно меняет невыполненное задание на другое той же сложности. Цепочка не прерывается.
+    /// False — смен не осталось, задание уже выполнено или сменилось, или заменить его нечем.
+    /// </summary>
+    public bool Reroll(string id)
+    {
+        QuestView? issued;
+        lock (_lock)
+        {
+            var current = _active.Values.FirstOrDefault(state => state.Id == id);
+            if (current is not { Completed: false }
+                || RerollsLocked() is not > 0
+                || Candidates(current.Place, PlayableLocked()).All(template => template.Id == current.Template))
+            {
+                return false;
+            }
+
+            var now = _clock.GetUtcNow();
+            issued = Issue(current.Place, now, now + Interval(current.Tier));
+            _rerolls = new QuestRerolls(Today(), _rerolls.Date == Today() ? _rerolls.Used + 1 : 1);
+            _saves.Set(RerollsKey, _rerolls);
+            _changed = false;
+            Save();
+        }
+
+        _log.Info($"Задание сменено бесплатно, осталось смен: {Rerolls}");
+        PublishState(Snapshot(), force: false);
+        return issued is not null;
     }
 
     public void OnClick(ClickCounted click)
@@ -439,15 +517,41 @@ public sealed class QuestBoard : IDisposable
     private List<GameInstall> PlayableLocked() =>
         _games is null || _unlockedGames is null ? [] : [.. _games.Where(game => _unlockedGames.Contains(game.Key))];
 
-    private TimeSpan Interval(QuestTier tier) =>
-        _options.Intervals.TryGetValue(tier, out var interval) && interval > TimeSpan.Zero ? interval : QuestOptions.DefaultIntervals[tier];
+    private TimeSpan Interval(QuestTier tier)
+    {
+        var interval = _options.Intervals.TryGetValue(tier, out var custom) && custom > TimeSpan.Zero ? custom : QuestOptions.DefaultIntervals[tier];
+        var faster = Math.Clamp(UpgradeEffects.Total(_owned, SpeedEffect, "percent"), 0, MaxSpeedPercent);
+        return interval * (double)(1 - (faster / 100));
+    }
+
+    private int Slots(QuestTier tier) => Math.Min(MaxSlots, 1 + UpgradeEffects.Of(_owned, SlotsEffect)
+        .Where(item => item.Upgrade.Strings("tier").Contains(tier.ToString(), StringComparer.OrdinalIgnoreCase))
+        .Sum(item => item.Level));
+
+    /// <summary>
+    /// Места доски. Занятое место остаётся, даже если улучшения ещё не пришли после запуска:
+    /// сохранённое задание не должно пропасть.
+    /// </summary>
+    private List<(QuestTier Tier, int Slot)> Places() =>
+        [.. Enum.GetValues<QuestTier>()
+            .SelectMany(tier => Enumerable.Range(0, Slots(tier)).Select(slot => (Tier: tier, Slot: slot)))
+            .Union(_active.Keys)
+            .Order()];
+
+    private DateOnly Today() => DateOnly.FromDateTime(_clock.GetUtcNow().ToLocalTime().DateTime);
+
+    private int? RerollsLocked()
+    {
+        var perDay = (int)UpgradeEffects.Total(_owned, RerollEffect, "count");
+        return perDay <= 0 ? null : Math.Max(0, perDay - (_rerolls.Date == Today() ? _rerolls.Used : 0));
+    }
 
     private List<QuestView> SnapshotLocked() =>
-        [.. _active.Values.OrderBy(state => state.Tier).Select(state => state.View())];
+        [.. _active.Values.OrderBy(state => state.Place).Select(state => state.View())];
 
     private void Save()
     {
-        _saves.Set(ActiveKey, _active.Values.OrderBy(state => state.Tier).ToList());
+        _saves.Set(ActiveKey, _active.Values.OrderBy(state => state.Place).ToList());
         _saves.Set(ChainKey, _chain);
     }
 
@@ -468,7 +572,7 @@ public sealed class QuestBoard : IDisposable
             if (state is { Completed: false, GameKey: { } key } && !playable.Contains(key))
             {
                 _log.Info($"Игра задания {state.Template} больше недоступна: задание заменено");
-                if (Issue(state.Tier, _clock.GetUtcNow(), state.Refresh) is { } quest)
+                if (Issue(state.Place, _clock.GetUtcNow(), state.Refresh) is { } quest)
                 {
                     issued.Add(quest);
                 }
@@ -479,14 +583,13 @@ public sealed class QuestBoard : IDisposable
     }
 
     /// <summary>Выдаёт новое задание сложности или убирает старое, если выполнимых шаблонов нет.</summary>
-    private QuestView? Issue(QuestTier tier, DateTimeOffset now, DateTimeOffset refresh)
+    private QuestView? Issue((QuestTier Tier, int Slot) place, DateTimeOffset now, DateTimeOffset refresh)
     {
         _changed = true;
-        var previous = _active.GetValueOrDefault(tier)?.Template;
+        var tier = place.Tier;
+        var previous = _active.GetValueOrDefault(place)?.Template;
         var playable = PlayableLocked();
-        var candidates = _templates.Values
-            .Where(template => template.Tier == tier && !_options.DisabledTypes.Contains(template.Type) && Feasible(template, playable))
-            .ToList();
+        var candidates = Candidates(place, playable);
 
         // Тот же шаблон дважды подряд не выпадает, если есть из чего выбрать.
         if (candidates.Count > 1)
@@ -496,8 +599,8 @@ public sealed class QuestBoard : IDisposable
 
         if (candidates.Count == 0)
         {
-            _active.Remove(tier);
-            _retryAt[tier] = now + RetryDelay;
+            _active.Remove(place);
+            _retryAt[place] = now + RetryDelay;
             _log.Warn($"Нет выполнимых заданий сложности {tier}");
             return null;
         }
@@ -523,10 +626,24 @@ public sealed class QuestBoard : IDisposable
             false,
             game?.Key,
             game?.Name,
-            chosen.Url);
-        _active[tier] = state;
+            chosen.Url,
+            Slot: place.Slot);
+        _active[place] = state;
         _log.Info($"Выдано задание {chosen.Id} ({tier}): «{title}», награда {state.Reward}");
         return state.View();
+    }
+
+    /// <summary>Выполнимые шаблоны для места, кроме тех, что уже заняли другие места этой сложности.</summary>
+    private List<QuestTemplate> Candidates((QuestTier Tier, int Slot) place, List<GameInstall> playable)
+    {
+        var taken = _active.Values
+            .Where(state => state.Tier == place.Tier && state.Slot != place.Slot)
+            .Select(state => state.Template)
+            .ToHashSet(StringComparer.Ordinal);
+        return [.. _templates.Values.Where(template => template.Tier == place.Tier
+            && !taken.Contains(template.Id)
+            && !_options.DisabledTypes.Contains(template.Type)
+            && Feasible(template, playable))];
     }
 
     private bool Feasible(QuestTemplate template, IReadOnlyList<GameInstall> playable) => template.Type switch
@@ -588,7 +705,7 @@ public sealed class QuestBoard : IDisposable
                 {
                     // Отметка ставится под замком до начисления: второе событие уже не выдаст награду.
                     var done = next with { Progress = next.Goal, Completed = true };
-                    _active[state.Tier] = done;
+                    _active[state.Place] = done;
                     completed.Add(done);
                     if (++_chain >= ChainGoal)
                     {
@@ -598,7 +715,7 @@ public sealed class QuestBoard : IDisposable
                 }
                 else
                 {
-                    _active[state.Tier] = next;
+                    _active[state.Place] = next;
                 }
 
                 _changed = true;
@@ -712,9 +829,9 @@ public sealed class QuestBoard : IDisposable
         // Пустая сложность могла ждать именно эту ссылку: следующий такт попробует выдать задание сразу.
         lock (_lock)
         {
-            foreach (var tier in Enum.GetValues<QuestTier>().Where(tier => !_active.ContainsKey(tier)))
+            foreach (var place in _retryAt.Keys.Where(place => !_active.ContainsKey(place)).ToList())
             {
-                _retryAt.Remove(tier);
+                _retryAt.Remove(place);
             }
         }
     }
@@ -783,7 +900,7 @@ public sealed class QuestBoard : IDisposable
     /// <summary>Задания для окна и строка HUD: первое невыполненное задание с прогрессом.</summary>
     private void PublishState(IReadOnlyList<QuestView> quests, bool force)
     {
-        _events.Publish(new QuestsChanged(quests, Chain, ChainGoal));
+        _events.Publish(new QuestsChanged(quests, Chain, ChainGoal, Rerolls));
         PublishPages(quests, force);
         var next = quests.FirstOrDefault(quest => !quest.Completed);
         var text = next is null ? null : $"{next.Title} {QuestFormat.Progress(next)}";

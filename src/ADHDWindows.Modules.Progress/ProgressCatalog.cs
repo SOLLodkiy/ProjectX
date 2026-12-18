@@ -407,6 +407,7 @@ public static class ProgressMetrics
     {
         Clicks, Earned, Spent, MediaSeconds, Unlocks, Upgrades, QuestsCompleted, HardshipsSurvived, HardshipsStarted,
         ProgramsSeen, DaysActive, Launches, StreakRewards, WeeklyCompleted, "quests.chains", "quests.coins",
+        "hardships.shielded", "locks.lucky",
     };
 
     private static readonly HashSet<string> Gauges = new(StringComparer.Ordinal) { Level, Streak, BestStreak, Achievements };

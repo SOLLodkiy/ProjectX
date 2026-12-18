@@ -36,7 +36,7 @@ internal sealed class QuestScreen : IDisposable
             events.Subscribe<QuestsChanged>(change =>
             {
                 _latest = change;
-                OnUi(() => _window?.Update(change.Quests, DateTimeOffset.UtcNow, change.Chain, change.ChainGoal));
+                OnUi(() => _window?.Update(change.Quests, DateTimeOffset.UtcNow, change.Chain, change.ChainGoal, change.Rerolls));
             }),
             events.Subscribe<QuestIssued>(issued => OnUi(() => Notify(
                 issued.Notify,
@@ -46,7 +46,7 @@ internal sealed class QuestScreen : IDisposable
                 "quest"))),
             events.Subscribe<QuestCompleted>(completed => OnUi(() =>
             {
-                _window?.Celebrate(completed.Quest.Tier);
+                _window?.Celebrate(completed.Quest.Id);
                 Notify(
                     completed.Notify,
                     ToastKind.Reward,
@@ -74,13 +74,13 @@ internal sealed class QuestScreen : IDisposable
 
         if (_window is null)
         {
-            _window = new QuestsWindow(_texts);
+            _window = new QuestsWindow(_texts, id => _events.Publish(new QuestRerollRequested(id)));
             _window.Closed += (_, _) =>
             {
                 _window = null;
                 _timer.Stop();
             };
-            _window.Update(latest.Quests, DateTimeOffset.UtcNow, latest.Chain, latest.ChainGoal);
+            _window.Update(latest.Quests, DateTimeOffset.UtcNow, latest.Chain, latest.ChainGoal, latest.Rerolls);
             _window.Show();
             _timer.Start();
         }

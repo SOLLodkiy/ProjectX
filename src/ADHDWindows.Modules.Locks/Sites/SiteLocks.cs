@@ -217,16 +217,17 @@ public sealed class SiteLocks(
             return new JsonObject { ["error"] = "unknown" };
         }
 
-        var offer = sales?.Apply(found) ?? found;
-        if (ledger.Contains(offer.Key))
+        if (ledger.Contains(found.Key))
         {
             return new JsonObject { ["unlocked"] = true };
         }
 
-        if (!economy.TrySpend(offer.Price, $"unlock:{offer.Key}"))
+        var bought = sales is not null ? sales.TryBuy(found, economy) : economy.TrySpend(found.Price, $"unlock:{found.Key}") ? found : null;
+        if (bought is not { } offer)
         {
-            events.Publish(new UnlockDenied(offer.Key, offer.Price));
-            return new JsonObject { ["denied"] = true, ["price"] = offer.Price, ["balance"] = economy.Balance };
+            var price = (sales?.Apply(found) ?? found).Price;
+            events.Publish(new UnlockDenied(found.Key, price));
+            return new JsonObject { ["denied"] = true, ["price"] = price, ["balance"] = economy.Balance };
         }
 
         var when = clock.GetUtcNow();

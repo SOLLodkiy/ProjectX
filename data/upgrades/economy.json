@@ -1,0 +1,79 @@
+{
+  // Скидки на разблокировку программ, игр и сайтов. Формат записей описан в clicks.json. Все скидки вместе не больше 90%.
+  // Эффекты: locks.discount (дешевле на percent процентов за уровень; kind — program, game или site, без него всё),
+  // locks.coupon (скидка на первую покупку дня), locks.lucky (шанс percent процентов за уровень получить покупку бесплатно).
+  "branch": { "id": "economy", "name": "Экономия", "icon": "ticket", "order": 7 },
+  "upgrades": [
+    {
+      "id": "economy.discount",
+      "name": "Карта постоянного клиента",
+      "description": "Разблокировки дешевле на 3% за уровень.",
+      "icon": "ticket",
+      "effect": "locks.discount",
+      "params": { "percent": 3 },
+      "price": 700,
+      "growth": 1.9,
+      "maxLevel": 5
+    },
+    {
+      "id": "economy.sites",
+      "name": "Безлимитный интернет",
+      "description": "Сайты дешевле ещё на 5% за уровень.",
+      "icon": "ticket",
+      "effect": "locks.discount",
+      "params": { "percent": 5, "kind": "site" },
+      "price": 900,
+      "growth": 2,
+      "maxLevel": 3,
+      "requires": { "economy.discount": 1 }
+    },
+    {
+      "id": "economy.programs",
+      "name": "Рабочая лицензия",
+      "description": "Программы дешевле ещё на 5% за уровень.",
+      "icon": "ticket",
+      "effect": "locks.discount",
+      "params": { "percent": 5, "kind": "program" },
+      "price": 900,
+      "growth": 2,
+      "maxLevel": 3,
+      "requires": { "economy.discount": 1 }
+    },
+    {
+      "id": "economy.games",
+      "name": "Игровой абонемент",
+      "description": "Игры дешевле ещё на 5% за уровень.",
+      "icon": "gamepad",
+      "effect": "locks.discount",
+      "params": { "percent": 5, "kind": "game" },
+      "price": 1500,
+      "growth": 2,
+      "maxLevel": 3,
+      "requires": { "economy.discount": 1 }
+    },
+    {
+      "id": "economy.coupon",
+      "name": "Купон дня",
+      "description": "Первая разблокировка за день дешевле на 10% за уровень.",
+      "icon": "ticket",
+      "effect": "locks.coupon",
+      "params": { "percent": 10 },
+      "price": 1200,
+      "growth": 2.2,
+      "maxLevel": 3,
+      "requires": { "economy.discount": 2 }
+    },
+    {
+      "id": "economy.lucky",
+      "name": "Счастливая покупка",
+      "description": "Шанс 2% за уровень, что разблокировка достанется бесплатно.",
+      "icon": "clover",
+      "effect": "locks.lucky",
+      "params": { "percent": 2 },
+      "price": 2000,
+      "growth": 2,
+      "maxLevel": 5,
+      "requires": { "economy.discount": 3 }
+    }
+  ]
+}

@@ -39,6 +39,11 @@ internal sealed class HardshipScreen : IDisposable
                 _texts.Get("hardships.warned.title", Title(warned.Hardship), (int)Math.Ceiling(warned.Delay.TotalSeconds)),
                 _texts.Get($"hardships.{warned.Hardship.Id}.text"),
                 "warning")),
+            events.Subscribe<HardshipShielded>(shielded => Notify(
+                ToastKind.Reward,
+                _texts.Get("hardships.shielded.title"),
+                _texts.Get("hardships.shielded.text", Title(shielded.Hardship)),
+                "shield")),
             events.Subscribe<HardshipEnded>(ended =>
             {
                 if (ended.Reason == HardshipEndReason.Survived)

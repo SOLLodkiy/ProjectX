@@ -5,7 +5,9 @@ using ADHDWindows.Core.Events;
 using ADHDWindows.Core.Hardships;
 using ADHDWindows.Core.Hud;
 using ADHDWindows.Core.Logging;
+using ADHDWindows.Core.Stats;
 using ADHDWindows.Core.Storage;
+using ADHDWindows.Core.Upgrades;
 
 namespace ADHDWindows.Modules.Hardships;
 
@@ -24,6 +26,20 @@ public sealed class HardshipScheduler : IDisposable
     public const string PostponeSetting = "postpone";
     public const string NextSave = "next";
     public const string QuietSave = "quietUntil";
+
+    /// <summary>Ключ сохранения: когда щит зарядится.</summary>
+    public const string ShieldSave = "shieldReady";
+
+    /// <summary>Эффект улучшения: предупреждение раньше на <c>seconds</c> секунд за уровень.</summary>
+    public const string WarningEffect = "hardships.warning";
+
+    /// <summary>Эффект улучшения: усложнения короче на <c>percent</c> процентов за уровень.</summary>
+    public const string DurationEffect = "hardships.duration";
+
+    /// <summary>Эффект улучшения: щит отменяет одно усложнение раз в <c>hours</c> часов, делённых на уровень.</summary>
+    public const string ShieldEffect = "hardships.shield";
+
+    private const decimal MaxShorterPercent = 50;
 
     /// <summary>Повтор после усложнения, которое не смогло включиться.</summary>
     private static readonly TimeSpan RetryAfterFailure = TimeSpan.FromMinutes(1);
@@ -51,6 +67,7 @@ public sealed class HardshipScheduler : IDisposable
     private HardshipInfo? _active;
     private DateTimeOffset _endsAt;
     private string? _lastId;
+    private IReadOnlyList<UpgradeLevel> _owned = [];
     private string? _blocked;
     private string? _hudText;
     private bool _hudPublished;
@@ -218,10 +235,18 @@ public sealed class HardshipScheduler : IDisposable
                 }
                 else if (Pick() is { } chosen)
                 {
-                    _warned = chosen;
-                    _startsAt = now + TimeSpan.FromSeconds(_rules.WarningSeconds);
-                    var delay = _startsAt - now;
-                    actions.Add(() => _events.Publish(new HardshipWarned(chosen, delay)));
+                    if (Shield(chosen, now) is { } shielded)
+                    {
+                        actions.Add(shielded);
+                    }
+                    else
+                    {
+                        _warned = chosen;
+                        var delay = TimeSpan.FromSeconds(_rules.WarningSeconds + (double)UpgradeEffects.Total(_owned, WarningEffect, "seconds"));
+                        _startsAt = now + delay;
+                        actions.Add(() => _events.Publish(new HardshipWarned(chosen, delay)));
+                    }
+
                     actions.Add(PublishStatus);
                 }
                 else
@@ -383,6 +408,15 @@ public sealed class HardshipScheduler : IDisposable
         // Работающее усложнение снимет ближайший шаг, как при любом другом ограничении.
         Tick(null);
         PublishStatus();
+    }
+
+    /// <summary>Купленные улучшения: раннее предупреждение, короткие усложнения, щит.</summary>
+    public void SetUpgrades(IReadOnlyList<UpgradeLevel> owned)
+    {
+        lock (_lock)
+        {
+            _owned = owned;
+        }
     }
 
     /// <summary>Модуль усложнения сообщил, что не смог его включить.</summary>
@@ -568,7 +602,34 @@ public sealed class HardshipScheduler : IDisposable
     private TimeSpan Duration(HardshipLevel level)
     {
         var rules = _rules.For(level);
-        return TimeSpan.FromSeconds(rules.Min + (_random.NextDouble() * (rules.Max - rules.Min)));
+        var shorter = Math.Clamp(UpgradeEffects.Total(_owned, DurationEffect, "percent"), 0, MaxShorterPercent);
+        return TimeSpan.FromSeconds(rules.Min + (_random.NextDouble() * (rules.Max - rules.Min))) * (double)(1 - (shorter / 100));
+    }
+
+    /// <summary>
+    /// Заряженный щит отменяет усложнение ещё до предупреждения. Вызывается под замком, действие — вне его.
+    /// Null — щита нет или он заряжается.
+    /// </summary>
+    private Action? Shield(HardshipInfo hardship, DateTimeOffset now)
+    {
+        var hours = UpgradeEffects.Of(_owned, ShieldEffect)
+            .Select(item => (double)Math.Max(1, item.Upgrade.Number("hours", 24)) / item.Level)
+            .DefaultIfEmpty(0)
+            .Min();
+        if (hours <= 0 || _saves.Get<DateTimeOffset?>(ShieldSave) > now)
+        {
+            return null;
+        }
+
+        var ready = now + TimeSpan.FromHours(hours);
+        _saves.Set(ShieldSave, ready);
+        Reschedule(now + Delay());
+        return () =>
+        {
+            _log.Info($"Щит отразил усложнение: {hardship.Id}, снова готов {ready.ToLocalTime():dd.MM HH:mm}");
+            _events.Publish(new StatCounted("hardships.shielded"));
+            _events.Publish(new HardshipShielded(hardship, ready));
+        };
     }
 
     private void PublishHud(DateTimeOffset now)

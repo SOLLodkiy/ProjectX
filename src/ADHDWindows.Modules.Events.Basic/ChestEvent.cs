@@ -9,6 +9,7 @@ using ADHDWindows.Core.Logging;
 using ADHDWindows.Core.Quests;
 using ADHDWindows.Core.RandomEvents;
 using ADHDWindows.Core.Stats;
+using ADHDWindows.Core.Upgrades;
 using ADHDWindows.Modules.Hardships.Screen;
 using ADHDWindows.Platform;
 
@@ -40,7 +41,11 @@ public sealed record ChestSettings(IReadOnlyDictionary<string, ChestTier> Tiers,
 /// </summary>
 public sealed class ChestOpener(IEconomy economy, IEventBus events, TextCatalog texts, ILog log, Random random)
 {
+    /// <summary>Эффект улучшения: редкие и легендарные сундуки выпадают на <c>percent</c> процентов за уровень чаще.</summary>
+    public const string LuckEffect = "chests.luck";
+
     private ChestSettings _settings = ChestSettings.Default;
+    private volatile IReadOnlyList<UpgradeLevel> _owned = [];
     private volatile IReadOnlyList<string> _cosmetics = [];
 
     public ChestSettings Settings => _settings;
@@ -68,14 +73,20 @@ public sealed class ChestOpener(IEconomy economy, IEventBus events, TextCatalog 
     /// <summary>Коды косметики, которых у игрока нет: от модуля косметики.</summary>
     public void SetCosmetics(IReadOnlyList<string> codes) => _cosmetics = codes;
 
-    /// <summary>Редкость по шансам из данных.</summary>
+    public void SetUpgrades(IReadOnlyList<UpgradeLevel> owned) => _owned = owned;
+
+    /// <summary>Редкость по шансам из данных и купленной удаче.</summary>
     public string RandomTier()
     {
-        var tiers = _settings.Tiers.Where(pair => pair.Value.Weight > 0).ToList();
-        var roll = random.NextDouble() * tiers.Sum(pair => pair.Value.Weight);
-        foreach (var (id, tier) in tiers)
+        var luck = 1 + ((double)UpgradeEffects.Total(_owned, LuckEffect, "percent") / 100);
+        var tiers = _settings.Tiers
+            .Where(pair => pair.Value.Weight > 0)
+            .Select(pair => (Id: pair.Key, Weight: pair.Value.Weight * (pair.Key == ChestTiers.Common ? 1 : luck)))
+            .ToList();
+        var roll = random.NextDouble() * tiers.Sum(tier => tier.Weight);
+        foreach (var (id, weight) in tiers)
         {
-            roll -= tier.Weight;
+            roll -= weight;
             if (roll < 0)
             {
                 return id;
@@ -194,6 +205,8 @@ public sealed class ChestEvent : OverlayEvent
         _opener = new ChestOpener(Context.Economy, Context.Events, Context.Texts, Context.Log, Random.Shared);
         _opener.Load(Context.Data);
         Context.Events.Subscribe<CosmeticsAvailable>(available => _opener.SetCosmetics(available.ChestCodes ?? available.Codes));
+        Context.Events.Subscribe<UpgradesChanged>(change => _opener.SetUpgrades(change.Owned));
+        Context.Events.Publish(new UpgradesRequested());
         Context.Events.Subscribe<ChestGrantRequested>(request => _opener.Open(request.Tier, request.Reason));
 
         // Три задания подряд — бонусный сундук (идея 008). Он ждёт в очереди, пока экран свободен.

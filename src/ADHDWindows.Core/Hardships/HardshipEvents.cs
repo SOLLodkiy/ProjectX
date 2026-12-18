@@ -78,6 +78,9 @@ public sealed record HardshipFailed(string Id, string Reason);
 /// <summary>Через <paramref name="Delay"/> начнётся усложнение.</summary>
 public sealed record HardshipWarned(HardshipInfo Hardship, TimeSpan Delay);
 
+/// <summary>Щит из магазина отразил усложнение: оно не начнётся. <paramref name="Ready"/> — когда щит зарядится снова.</summary>
+public sealed record HardshipShielded(HardshipInfo Hardship, DateTimeOffset Ready);
+
 /// <summary>Усложнение работает до <paramref name="Ends"/>.</summary>
 public sealed record HardshipStarted(HardshipInfo Hardship, DateTimeOffset Ends);
 

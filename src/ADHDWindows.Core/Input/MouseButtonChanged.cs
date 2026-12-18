@@ -21,6 +21,12 @@ public sealed record MouseButtonChanged(MouseButton Button, bool Pressed, bool I
 public sealed record ClickCounted(MouseButton Button, TimeSpan Time);
 
 /// <summary>
+/// Колесо мыши повернулось на <paramref name="Notches"/> делений, без знака направления. Тачпад и плавное колесо
+/// присылают доли деления. Приходит не в потоке интерфейса. <paramref name="Injected"/> — поворот создан программой.
+/// </summary>
+public sealed record MouseWheelTurned(double Notches, bool Injected, TimeSpan Time);
+
+/// <summary>
 /// Механика поменяла левую и правую кнопки мыши местами (<paramref name="Swapped"/> = true) или вернула их.
 /// Хук мыши после этого видит кнопки поменянными, поэтому переводит их обратно: клик считается по физической кнопке.
 /// </summary>

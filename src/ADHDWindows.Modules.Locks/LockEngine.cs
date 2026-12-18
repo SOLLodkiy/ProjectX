@@ -64,11 +64,10 @@ public sealed class LockEngine(
             return;
         }
 
-        // Цена со скидкой распродажи, если она сейчас действует.
-        var offer = Priced(group.Offer);
-        if (!economy.TrySpend(offer.Price, $"unlock:{key}"))
+        // Цена со скидками, которые сейчас действуют.
+        if (Buy(group.Offer) is not { } offer)
         {
-            events.Publish(new UnlockDenied(key, offer.Price));
+            events.Publish(new UnlockDenied(key, Priced(group.Offer).Price));
             return;
         }
 
@@ -272,6 +271,9 @@ public sealed class LockEngine(
     /// <summary>Рассылает список заблокированного с текущими ценами, например после начала или конца распродажи.</summary>
     public void PublishOffers() =>
         events.Publish(new LockOffersChanged([.. _groups.Select(group => Priced(group.Offer))]));
+
+    private LockOffer? Buy(LockOffer offer) =>
+        sales is not null ? sales.TryBuy(offer, economy) : economy.TrySpend(offer.Price, $"unlock:{offer.Key}") ? offer : null;
 
     private LockOffer Priced(LockOffer offer) => sales?.Apply(offer) ?? offer;
 

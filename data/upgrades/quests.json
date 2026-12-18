@@ -1,0 +1,70 @@
+{
+  // Улучшения заданий. Формат записей описан в clicks.json.
+  // Эффекты: quests.slots (ещё одно задание сложности tier за уровень), quests.speed (задания сменяются на percent процентов быстрее, не больше 50),
+  // quests.reroll (count бесплатных смен задания в день за уровень).
+  "branch": { "id": "quests", "name": "Задания", "icon": "quest", "order": 5 },
+  "upgrades": [
+    {
+      "id": "quests.reward",
+      "name": "Щедрый заказчик",
+      "description": "+10% к наградам за задания за уровень.",
+      "icon": "coin",
+      "effect": "income.multiplier",
+      "params": { "source": "quest", "percent": 10 },
+      "price": 500,
+      "growth": 1.8,
+      "maxLevel": 5
+    },
+    {
+      "id": "quests.reroll",
+      "name": "Другое, пожалуйста",
+      "description": "Одна бесплатная смена задания в день за уровень.",
+      "icon": "dice",
+      "effect": "quests.reroll",
+      "params": { "count": 1 },
+      "price": 350,
+      "growth": 2,
+      "maxLevel": 3
+    },
+    {
+      "id": "quests.speed",
+      "name": "Доска без пыли",
+      "description": "Задания обновляются на 6% быстрее за уровень.",
+      "icon": "clock",
+      "effect": "quests.speed",
+      "params": { "percent": 6 },
+      "price": 600,
+      "growth": 1.8,
+      "maxLevel": 5
+    },
+    {
+      "id": "quests.slot.easy",
+      "name": "Ещё одно лёгкое",
+      "description": "Второе лёгкое задание одновременно.",
+      "icon": "quest",
+      "effect": "quests.slots",
+      "params": { "tier": "easy" },
+      "price": 900
+    },
+    {
+      "id": "quests.slot.medium",
+      "name": "Ещё одно среднее",
+      "description": "Второе среднее задание одновременно.",
+      "icon": "quest",
+      "effect": "quests.slots",
+      "params": { "tier": "medium" },
+      "price": 2500,
+      "requires": { "quests.slot.easy": 1 }
+    },
+    {
+      "id": "quests.slot.hard",
+      "name": "Ещё одно сложное",
+      "description": "Второе сложное задание одновременно.",
+      "icon": "quest",
+      "effect": "quests.slots",
+      "params": { "tier": "hard" },
+      "price": 6000,
+      "requires": { "quests.slot.medium": 1 }
+    }
+  ]
+}

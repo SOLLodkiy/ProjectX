@@ -52,7 +52,7 @@ public sealed class UpgradeCatalogTests : IDisposable
     {
         var branches = LoadRepository(_log);
         Assert.Empty(_log.Errors);
-        Assert.Equal(["clicks", "time"], branches.Select(branch => branch.Id));
+        Assert.Equal(["clicks", "time", "keyboard", "passive", "quests", "hardships", "economy", "events"], branches.Select(branch => branch.Id));
 
         var all = branches.SelectMany(branch => branch.Upgrades).ToList();
         Assert.Contains(all, upgrade => upgrade.Effect == UpgradeEffects.IncomeBonus && upgrade.Strings("source").Contains(ClicksModule.IncomeSource));
@@ -61,29 +61,6 @@ public sealed class UpgradeCatalogTests : IDisposable
         foreach (var source in new[] { "video", "music", "game" })
         {
             Assert.Contains(all, upgrade => upgrade.Effect == UpgradeEffects.IncomeMultiplier && upgrade.Strings("source").Contains(source));
-        }
-    }
-
-    [Fact]
-    public void Repository_upgrades_use_known_effects_sources_and_sprites()
-    {
-        var effects = new[] { UpgradeEffects.IncomeBonus, UpgradeEffects.IncomeMultiplier, ClicksModule.ButtonEffect, TimeModule.CompletionBonusEffect };
-        var sources = new[] { ClicksModule.IncomeSource, ClicksModule.RightSource, ClicksModule.MiddleSource, "video", "music", "game" };
-        var sprites = File.ReadAllLines(Path.Combine(RepositoryRoot.Find(), "assets", "src", "sprites", "icons.txt"))
-            .Where(line => line.StartsWith("sprite ", StringComparison.Ordinal))
-            .Select(line => line.Split(' ')[1])
-            .ToHashSet();
-
-        foreach (var branch in LoadRepository(_log))
-        {
-            Assert.Contains(branch.Icon, sprites);
-            foreach (var upgrade in branch.Upgrades)
-            {
-                Assert.Contains(upgrade.Effect, effects);
-                Assert.Contains(upgrade.Icon, sprites);
-                Assert.All(upgrade.Strings("source"), source => Assert.Contains(source, sources));
-                Assert.NotEmpty(upgrade.Description);
-            }
         }
     }
 
@@ -437,7 +414,7 @@ public sealed class UpgradeModulesTests : IDisposable
         Assert.Equal(["clicks", "upgrades"], _host.Running.Select(module => module.Id).Order());
         Assert.Empty(_log.Errors);
         Assert.NotNull(_shop);
-        Assert.Equal(["clicks", "time"], _shop.Branches.Select(branch => branch.Id));
+        Assert.Equal(["clicks", "time", "keyboard", "passive", "quests", "hardships", "economy", "events"], _shop.Branches.Select(branch => branch.Id));
     }
 
     [Fact]

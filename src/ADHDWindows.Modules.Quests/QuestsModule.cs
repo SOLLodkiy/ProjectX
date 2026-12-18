@@ -72,6 +72,8 @@ public sealed class QuestsModule : IModule
         context.Events.Subscribe<InstalledGamesChanged>(change => board.OnGames(change.Games));
         context.Events.Subscribe<CollectionChanged>(board.OnCollection);
         context.Events.Subscribe<UpgradeShopChanged>(board.OnShop);
+        context.Events.Subscribe<UpgradesChanged>(change => board.OnUpgrades(change.Owned));
+        context.Events.Subscribe<QuestRerollRequested>(request => board.Reroll(request.Id));
         context.Events.Subscribe<QuestsRequested>(_ => board.Publish());
         context.Events.Subscribe<QuestPagesRequested>(_ => board.PublishPages());
         context.Events.Subscribe<BrowserPageReported>(board.OnPage);

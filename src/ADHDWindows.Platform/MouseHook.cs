@@ -12,7 +12,10 @@ namespace ADHDWindows.Platform;
 /// в отдельном потоке, только записывает событие в очередь и не зависит от загрузки интерфейса.
 /// Подписчик вызывается из очереди, в отдельной задаче, и не влияет на задержку мыши.
 /// </summary>
-public sealed class MouseHook(Action<MouseButtonChanged> handler, ILog log) : IDisposable
+/// <param name="handler">Нажатия и отпускания кнопок.</param>
+/// <param name="log">Журнал.</param>
+/// <param name="wheel">Повороты колеса. Без обработчика колесо не читается.</param>
+public sealed class MouseHook(Action<MouseButtonChanged> handler, ILog log, Action<MouseWheelTurned>? wheel = null) : IDisposable
 {
     public const int LeftDown = 0x0201;
     public const int LeftUp = 0x0202;
@@ -20,6 +23,10 @@ public sealed class MouseHook(Action<MouseButtonChanged> handler, ILog log) : ID
     public const int RightUp = 0x0205;
     public const int MiddleDown = 0x0207;
     public const int MiddleUp = 0x0208;
+    public const int Wheel = 0x020A;
+
+    /// <summary>Поворот на одно деление, WHEEL_DELTA.</summary>
+    public const int WheelDelta = 120;
 
     /// <summary>Флаг LLMHF_INJECTED.</summary>
     public const uint InjectedFlag = 0x01;
@@ -29,13 +36,16 @@ public sealed class MouseHook(Action<MouseButtonChanged> handler, ILog log) : ID
 
     private const int MouseHookId = 14;
 
+    // Поворот колеса — старшее слово mouseData.
+    private const int WheelDeltaOffset = 10;
+
     // Смещение поля flags в MSLLHOOKSTRUCT: POINT занимает 8 байт, mouseData 4.
     private const int FlagsOffset = 12;
 
     // Очередь нужна на случай занятого подписчика. Устаревшие клики важны меньше, чем отсутствие задержки.
     private const int QueueCapacity = 1024;
 
-    private readonly Channel<MouseButtonChanged> _queue = Channel.CreateBounded<MouseButtonChanged>(
+    private readonly Channel<object> _queue = Channel.CreateBounded<object>(
         new BoundedChannelOptions(QueueCapacity)
         {
             FullMode = BoundedChannelFullMode.DropOldest,
@@ -139,6 +149,10 @@ public sealed class MouseHook(Action<MouseButtonChanged> handler, ILog log) : ID
         };
     }
 
+    /// <summary>Переводит поворот колеса в событие: направление не важно, важна длина поворота.</summary>
+    public static MouseWheelTurned TranslateWheel(short delta, uint flags, TimeSpan time) =>
+        new(Math.Abs((double)delta) / WheelDelta, (flags & (InjectedFlag | LowerIntegrityInjectedFlag)) != 0, time);
+
     private void Run(ManualResetEventSlim ready, Action<bool> report)
     {
         _threadId = NativeMessages.GetCurrentThreadId();
@@ -183,6 +197,13 @@ public sealed class MouseHook(Action<MouseButtonChanged> handler, ILog log) : ID
                     _queue.Writer.TryWrite(change);
                 }
             }
+            else if (kind == Wheel && wheel is not null)
+            {
+                _queue.Writer.TryWrite(TranslateWheel(
+                    Marshal.ReadInt16(data, WheelDeltaOffset),
+                    (uint)Marshal.ReadInt32(data, FlagsOffset),
+                    Stopwatch.GetElapsedTime(0)));
+            }
         }
 
         return CallNextHookEx(IntPtr.Zero, code, message, data);
@@ -194,7 +215,14 @@ public sealed class MouseHook(Action<MouseButtonChanged> handler, ILog log) : ID
         {
             try
             {
-                handler(change);
+                if (change is MouseWheelTurned turn)
+                {
+                    wheel?.Invoke(turn);
+                }
+                else
+                {
+                    handler((MouseButtonChanged)change);
+                }
             }
             catch (Exception exception)
             {

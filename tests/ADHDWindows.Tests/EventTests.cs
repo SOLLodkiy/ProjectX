@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using ADHDWindows.Core.Data;
 using ADHDWindows.Core.Economy;
 using ADHDWindows.Core.Events;
@@ -13,6 +14,7 @@ using ADHDWindows.Core.RandomEvents;
 using ADHDWindows.Core.Safety;
 using ADHDWindows.Core.Stats;
 using ADHDWindows.Core.Storage;
+using ADHDWindows.Core.Upgrades;
 using ADHDWindows.Modules.Events;
 using ADHDWindows.Modules.Events.Basic;
 using ADHDWindows.Modules.Locks;
@@ -570,6 +572,11 @@ public sealed class EventModuleTests : IDisposable
         var boss = new BossEvent();
         using var harness = new Harness(_temp, _log, _seen, [rain, goblin, boss]);
 
+        var radius = rain.CatchRadius;
+        harness.Bus.Publish(new UpgradesChanged([new UpgradeLevel(
+            new UpgradeDefinition("magnet", "events", "", "", "magnet", CoinRainEvent.MagnetEffect, JsonSerializer.Deserialize<Dictionary<string, JsonElement>>("""{ "percent": 50 }""")!, 1, 1, 2, new Dictionary<string, int>()),
+            2)]));
+        WaitUntil(() => rain.CatchRadius == radius * 2, "магнит");
         harness.Test("coinRain");
         WaitUntil(() => rain.IsActive, "дождь");
         rain.Cursor = () => rain.Coins.FirstOrDefault() is { } coin

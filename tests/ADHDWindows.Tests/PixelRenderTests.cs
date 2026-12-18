@@ -279,6 +279,24 @@ public class PixelRenderTests
         window.Content = null;
         var frame = new PixelFrame { Sprite = "window", Padding = new Thickness(5), Child = content };
         AssertCrisp(frame, dpiScale, devicePixels, "quests");
+
+        // Улучшения: второе задание той же сложности и смена. Менять можно только невыполненное.
+        Assert.Equal(Visibility.Collapsed, easy.RerollButton.Visibility);
+        window.Update(
+            [
+                new QuestView("e", "easy.listen", QuestTier.Easy, "Прослушай трек полностью", "clock", 754, 2530, QuestUnit.Seconds, 350, now, now.AddMinutes(12.5), false, "https://soundcloud.com/forss/flickermood"),
+                new QuestView("e2", "easy.clicks", QuestTier.Easy, "Сделай 200 кликов", "cursor", 20, 200, QuestUnit.Count, 40, now, now.AddMinutes(8), false),
+                new QuestView("h", "hard.game.one", QuestTier.Hard, "Поиграй в Minecraft 30 минут", "trophy", 1800, 1800, QuestUnit.Seconds, 450, now, now.AddMinutes(61), true),
+            ],
+            now,
+            rerolls: 2);
+        Assert.Equal(2, window.RowsOf(QuestTier.Easy).Count);
+        Assert.Equal("Сделай 200 кликов", window.RowsOf(QuestTier.Easy)[1].Texts[0]);
+        Assert.Contains("2", window.RerollsText);
+        Assert.Equal("+350", easy.Texts[2]);
+        Assert.All(window.RowsOf(QuestTier.Easy), row => Assert.Equal(Visibility.Visible, row.RerollButton.Visibility));
+        Assert.Equal(Visibility.Collapsed, window.Rows[QuestTier.Hard].RerollButton.Visibility);
+        AssertCrisp(frame, dpiScale, devicePixels, "quests-slots");
         frame.Child = null;
         window.Close();
     });

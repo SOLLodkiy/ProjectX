@@ -98,7 +98,7 @@ public partial class App : Application
         _hardshipScreen.Request();
         _eventScreen.Request();
         _cosmeticsScreen.Request();
-        _mouseHook = new MouseHook(_host.Events.Publish, log);
+        _mouseHook = new MouseHook(_host.Events.Publish, log, _host.Events.Publish);
         var mouseHook = _mouseHook;
         _host.Events.Subscribe<MouseButtonsSwapped>(swap => mouseHook.Unswap = swap.Swapped);
         _mouseHook.Start();

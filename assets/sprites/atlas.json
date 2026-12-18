@@ -1,6 +1,6 @@
 {
   "width": 256,
-  "height": 57,
+  "height": 74,
   "sprites": [
     {
       "name": "chest",
@@ -33,7 +33,7 @@
       "frames": 1
     },
     {
-      "name": "chart",
+      "name": "bolt",
       "x": 67,
       "y": 0,
       "width": 16,
@@ -43,7 +43,7 @@
       "frames": 1
     },
     {
-      "name": "check",
+      "name": "book",
       "x": 84,
       "y": 0,
       "width": 16,
@@ -53,7 +53,7 @@
       "frames": 1
     },
     {
-      "name": "clock",
+      "name": "chart",
       "x": 101,
       "y": 0,
       "width": 16,
@@ -63,8 +63,38 @@
       "frames": 1
     },
     {
-      "name": "coin",
+      "name": "check",
       "x": 118,
+      "y": 0,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "clock",
+      "x": 135,
+      "y": 0,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "clover",
+      "x": 152,
+      "y": 0,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "coin",
+      "x": 169,
       "y": 0,
       "width": 16,
       "height": 16,
@@ -74,36 +104,6 @@
     },
     {
       "name": "crown",
-      "x": 183,
-      "y": 0,
-      "width": 16,
-      "height": 16,
-      "slice": 0,
-      "fps": 0,
-      "frames": 1
-    },
-    {
-      "name": "cursor",
-      "x": 200,
-      "y": 0,
-      "width": 16,
-      "height": 16,
-      "slice": 0,
-      "fps": 0,
-      "frames": 1
-    },
-    {
-      "name": "flame",
-      "x": 217,
-      "y": 0,
-      "width": 16,
-      "height": 16,
-      "slice": 0,
-      "fps": 0,
-      "frames": 1
-    },
-    {
-      "name": "gear",
       "x": 234,
       "y": 0,
       "width": 16,
@@ -113,7 +113,7 @@
       "frames": 1
     },
     {
-      "name": "heart",
+      "name": "cursor",
       "x": 0,
       "y": 33,
       "width": 16,
@@ -123,7 +123,7 @@
       "frames": 1
     },
     {
-      "name": "lock",
+      "name": "dice",
       "x": 17,
       "y": 33,
       "width": 16,
@@ -133,7 +133,7 @@
       "frames": 1
     },
     {
-      "name": "medal",
+      "name": "film",
       "x": 34,
       "y": 33,
       "width": 16,
@@ -143,7 +143,7 @@
       "frames": 1
     },
     {
-      "name": "quest",
+      "name": "flame",
       "x": 51,
       "y": 33,
       "width": 16,
@@ -153,7 +153,7 @@
       "frames": 1
     },
     {
-      "name": "shop",
+      "name": "gamepad",
       "x": 68,
       "y": 33,
       "width": 16,
@@ -163,7 +163,7 @@
       "frames": 1
     },
     {
-      "name": "star",
+      "name": "gear",
       "x": 85,
       "y": 33,
       "width": 16,
@@ -173,7 +173,7 @@
       "frames": 1
     },
     {
-      "name": "trophy",
+      "name": "heart",
       "x": 102,
       "y": 33,
       "width": 16,
@@ -183,7 +183,7 @@
       "frames": 1
     },
     {
-      "name": "unlock",
+      "name": "keyboard",
       "x": 119,
       "y": 33,
       "width": 16,
@@ -193,7 +193,7 @@
       "frames": 1
     },
     {
-      "name": "warning",
+      "name": "lock",
       "x": 136,
       "y": 33,
       "width": 16,
@@ -203,9 +203,139 @@
       "frames": 1
     },
     {
-      "name": "grip",
+      "name": "magnet",
       "x": 153,
       "y": 33,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "medal",
+      "x": 170,
+      "y": 33,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "moon",
+      "x": 187,
+      "y": 33,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "note",
+      "x": 204,
+      "y": 33,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "piggy",
+      "x": 221,
+      "y": 33,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "quest",
+      "x": 238,
+      "y": 33,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "shield",
+      "x": 0,
+      "y": 50,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "shop",
+      "x": 17,
+      "y": 50,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "star",
+      "x": 34,
+      "y": 50,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "ticket",
+      "x": 51,
+      "y": 50,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "trophy",
+      "x": 68,
+      "y": 50,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "unlock",
+      "x": 85,
+      "y": 50,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "warning",
+      "x": 102,
+      "y": 50,
+      "width": 16,
+      "height": 16,
+      "slice": 0,
+      "fps": 0,
+      "frames": 1
+    },
+    {
+      "name": "grip",
+      "x": 119,
+      "y": 50,
       "width": 5,
       "height": 14,
       "slice": 0,
@@ -214,8 +344,8 @@
     },
     {
       "name": "close",
-      "x": 159,
-      "y": 33,
+      "x": 125,
+      "y": 50,
       "width": 9,
       "height": 9,
       "slice": 0,
@@ -224,8 +354,8 @@
     },
     {
       "name": "button",
-      "x": 169,
-      "y": 33,
+      "x": 135,
+      "y": 50,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -234,8 +364,8 @@
     },
     {
       "name": "button_danger",
-      "x": 177,
-      "y": 33,
+      "x": 143,
+      "y": 50,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -244,8 +374,8 @@
     },
     {
       "name": "button_danger_down",
-      "x": 185,
-      "y": 33,
+      "x": 151,
+      "y": 50,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -254,8 +384,8 @@
     },
     {
       "name": "button_danger_hover",
-      "x": 193,
-      "y": 33,
+      "x": 159,
+      "y": 50,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -264,8 +394,8 @@
     },
     {
       "name": "button_disabled",
-      "x": 201,
-      "y": 33,
+      "x": 167,
+      "y": 50,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -274,8 +404,8 @@
     },
     {
       "name": "button_down",
-      "x": 209,
-      "y": 33,
+      "x": 175,
+      "y": 50,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -284,8 +414,8 @@
     },
     {
       "name": "button_hover",
-      "x": 217,
-      "y": 33,
+      "x": 183,
+      "y": 50,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -294,8 +424,8 @@
     },
     {
       "name": "button_primary",
-      "x": 225,
-      "y": 33,
+      "x": 191,
+      "y": 50,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -304,8 +434,8 @@
     },
     {
       "name": "button_primary_down",
-      "x": 233,
-      "y": 33,
+      "x": 199,
+      "y": 50,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -314,8 +444,8 @@
     },
     {
       "name": "button_primary_hover",
-      "x": 241,
-      "y": 33,
+      "x": 207,
+      "y": 50,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -324,8 +454,8 @@
     },
     {
       "name": "inset",
-      "x": 249,
-      "y": 33,
+      "x": 215,
+      "y": 50,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -334,7 +464,7 @@
     },
     {
       "name": "panel",
-      "x": 0,
+      "x": 223,
       "y": 50,
       "width": 7,
       "height": 7,
@@ -344,7 +474,7 @@
     },
     {
       "name": "tab",
-      "x": 8,
+      "x": 231,
       "y": 50,
       "width": 7,
       "height": 7,
@@ -354,7 +484,7 @@
     },
     {
       "name": "tab_active",
-      "x": 16,
+      "x": 239,
       "y": 50,
       "width": 7,
       "height": 7,
@@ -364,7 +494,7 @@
     },
     {
       "name": "tab_hover",
-      "x": 24,
+      "x": 247,
       "y": 50,
       "width": 7,
       "height": 7,
@@ -374,8 +504,8 @@
     },
     {
       "name": "toast_danger",
-      "x": 32,
-      "y": 50,
+      "x": 0,
+      "y": 67,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -384,8 +514,8 @@
     },
     {
       "name": "toast_info",
-      "x": 40,
-      "y": 50,
+      "x": 8,
+      "y": 67,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -394,8 +524,8 @@
     },
     {
       "name": "toast_reward",
-      "x": 48,
-      "y": 50,
+      "x": 16,
+      "y": 67,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -404,8 +534,8 @@
     },
     {
       "name": "toast_success",
-      "x": 56,
-      "y": 50,
+      "x": 24,
+      "y": 67,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -414,8 +544,8 @@
     },
     {
       "name": "window",
-      "x": 64,
-      "y": 50,
+      "x": 32,
+      "y": 67,
       "width": 7,
       "height": 7,
       "slice": 3,
@@ -424,8 +554,8 @@
     },
     {
       "name": "list_hover",
-      "x": 72,
-      "y": 50,
+      "x": 40,
+      "y": 67,
       "width": 5,
       "height": 5,
       "slice": 2,
@@ -434,8 +564,8 @@
     },
     {
       "name": "list_selected",
-      "x": 78,
-      "y": 50,
+      "x": 46,
+      "y": 67,
       "width": 5,
       "height": 5,
       "slice": 2,
@@ -444,8 +574,8 @@
     },
     {
       "name": "scroll_thumb",
-      "x": 84,
-      "y": 50,
+      "x": 52,
+      "y": 67,
       "width": 5,
       "height": 5,
       "slice": 2,
@@ -454,8 +584,8 @@
     },
     {
       "name": "scroll_thumb_hover",
-      "x": 90,
-      "y": 50,
+      "x": 58,
+      "y": 67,
       "width": 5,
       "height": 5,
       "slice": 2,
@@ -464,8 +594,8 @@
     },
     {
       "name": "title_bar",
-      "x": 96,
-      "y": 50,
+      "x": 64,
+      "y": 67,
       "width": 5,
       "height": 5,
       "slice": 2,

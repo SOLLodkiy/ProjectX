@@ -6,7 +6,7 @@
       "id": "time.video",
       "name": "Киноман",
       "description": "+20% к монеткам за видео за уровень.",
-      "icon": "clock",
+      "icon": "film",
       "effect": "income.multiplier",
       "params": { "source": "video", "percent": 20 },
       "price": 200,
@@ -17,7 +17,7 @@
       "id": "time.music",
       "name": "Меломан",
       "description": "+20% к монеткам за музыку за уровень.",
-      "icon": "clock",
+      "icon": "note",
       "effect": "income.multiplier",
       "params": { "source": "music", "percent": 20 },
       "price": 150,
@@ -28,7 +28,7 @@
       "id": "time.game",
       "name": "Геймер",
       "description": "+20% к монеткам за игры за уровень.",
-      "icon": "clock",
+      "icon": "gamepad",
       "effect": "income.multiplier",
       "params": { "source": "game", "percent": 20 },
       "price": 200,
@@ -46,6 +46,54 @@
       "growth": 2,
       "maxLevel": 4,
       "requires": { "time.video": 1 }
+    },
+    {
+      "id": "time.cinema",
+      "name": "Большой экран",
+      "description": "+30% к монеткам за видео за уровень.",
+      "icon": "film",
+      "effect": "income.multiplier",
+      "params": { "source": "video", "percent": 30 },
+      "price": 2500,
+      "growth": 2.2,
+      "maxLevel": 3,
+      "requires": { "time.video": 5 }
+    },
+    {
+      "id": "time.radio",
+      "name": "Фоновое радио",
+      "description": "Музыка в фоне приносит на 30% больше за уровень.",
+      "icon": "note",
+      "effect": "income.multiplier",
+      "params": { "source": "music", "percent": 30 },
+      "price": 1800,
+      "growth": 2.2,
+      "maxLevel": 3,
+      "requires": { "time.music": 5 }
+    },
+    {
+      "id": "time.esports",
+      "name": "Киберспорт",
+      "description": "+30% к монеткам за игры за уровень.",
+      "icon": "gamepad",
+      "effect": "income.multiplier",
+      "params": { "source": "game", "percent": 30 },
+      "price": 2500,
+      "growth": 2.2,
+      "maxLevel": 3,
+      "requires": { "time.game": 5 }
+    },
+    {
+      "id": "time.all",
+      "name": "Время — монетки",
+      "description": "+10% к монеткам за видео, музыку и игры за уровень.",
+      "icon": "clock",
+      "effect": "income.multiplier",
+      "params": { "source": ["video", "music", "game"], "percent": 10 },
+      "price": 1200,
+      "growth": 1.9,
+      "maxLevel": 5,
+      "requires": { "time.video": 2, "time.music": 2, "time.game": 2 }
     }
   ]
 }

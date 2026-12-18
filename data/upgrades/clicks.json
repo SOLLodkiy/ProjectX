@@ -5,8 +5,11 @@
   // requires — нужные уровни других улучшений: { "код": уровень }.
   // Эффекты: income.bonus (amount монеток за уровень к базе источников source),
   // income.multiplier (+percent процентов за уровень), clicks.button (button: right или middle начинает приносить монетки),
+  // clicks.critical (шанс percent процентов за уровень на доход ×multiplier), clicks.criticalPower (множитель больше на amount),
+  // clicks.combo (+percent процентов после after кликов подряд), clicks.wheel (монетка за per делений колеса),
   // time.completionBonus (+percent процентов к бонусу за досмотр за уровень).
-  // Источники дохода: click, click.right, click.middle, video, music, game.
+  // Эффекты других веток описаны в их файлах.
+  // Источники дохода: click, click.right, click.middle, scroll, typing, video, music, game, passive, interest, quest, hardship, event, chest.
   "branch": { "id": "clicks", "name": "Клики", "icon": "cursor", "order": 1 },
   "upgrades": [
     {
@@ -63,6 +66,76 @@
       "growth": 2,
       "maxLevel": 5,
       "requires": { "clicks.left.plus": 3 }
+    },
+    {
+      "id": "clicks.middle.plus",
+      "name": "Крепкое колёсико",
+      "description": "+1 монетка за каждое нажатие колеса за уровень.",
+      "icon": "cursor",
+      "effect": "income.bonus",
+      "params": { "source": "click.middle", "amount": 1 },
+      "price": 150,
+      "growth": 1.7,
+      "maxLevel": 5,
+      "requires": { "clicks.middle": 1 }
+    },
+    {
+      "id": "clicks.wheel",
+      "name": "Прокрутка",
+      "description": "Монетка за каждые 20 делений колеса мыши.",
+      "icon": "cursor",
+      "effect": "clicks.wheel",
+      "params": { "per": 20 },
+      "price": 350,
+      "requires": { "clicks.middle": 1 }
+    },
+    {
+      "id": "clicks.critical",
+      "name": "Критический клик",
+      "description": "Шанс 1% за уровень, что клик принесёт в 10 раз больше.",
+      "icon": "bolt",
+      "effect": "clicks.critical",
+      "params": { "percent": 1, "multiplier": 10 },
+      "price": 600,
+      "growth": 2,
+      "maxLevel": 5,
+      "requires": { "clicks.left.plus": 3 }
+    },
+    {
+      "id": "clicks.critical.power",
+      "name": "Сокрушительный клик",
+      "description": "Критический клик сильнее: ещё ×5 за уровень.",
+      "icon": "bolt",
+      "effect": "clicks.criticalPower",
+      "params": { "amount": 5 },
+      "price": 1500,
+      "growth": 2.2,
+      "maxLevel": 4,
+      "requires": { "clicks.critical": 3 }
+    },
+    {
+      "id": "clicks.combo",
+      "name": "Комбо",
+      "description": "После 10 кликов подряд без пауз каждый следующий приносит на 10% больше за уровень.",
+      "icon": "flame",
+      "effect": "clicks.combo",
+      "params": { "percent": 10, "after": 10 },
+      "price": 450,
+      "growth": 1.9,
+      "maxLevel": 5,
+      "requires": { "clicks.left.plus": 2 }
+    },
+    {
+      "id": "clicks.titan",
+      "name": "Титановый палец",
+      "description": "+40% к монеткам за клики всеми кнопками за уровень.",
+      "icon": "star",
+      "effect": "income.multiplier",
+      "params": { "source": ["click", "click.right", "click.middle"], "percent": 40 },
+      "price": 5000,
+      "growth": 2.2,
+      "maxLevel": 5,
+      "requires": { "clicks.power": 5 }
     }
   ]
 }

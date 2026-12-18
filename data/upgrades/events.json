@@ -1,0 +1,86 @@
+{
+  // Улучшения случайных событий. Формат записей описан в clicks.json.
+  // Эффекты: events.speed (между событиями на percent процентов меньше времени, не больше 50), events.weight (события event выпадают чаще на percent процентов),
+  // events.magnet (радиус ловли монеток больше на percent процентов), chests.luck (редкие и легендарные сундуки чаще на percent процентов).
+  "branch": { "id": "events", "name": "События", "icon": "clover", "order": 8 },
+  "upgrades": [
+    {
+      "id": "events.speed",
+      "name": "Магнит для приключений",
+      "description": "Случайные события происходят на 6% чаще за уровень.",
+      "icon": "clock",
+      "effect": "events.speed",
+      "params": { "percent": 6 },
+      "price": 800,
+      "growth": 1.9,
+      "maxLevel": 5
+    },
+    {
+      "id": "events.golden",
+      "name": "Золотая лихорадка",
+      "description": "Золотые монеты появляются на 25% чаще за уровень.",
+      "icon": "coin",
+      "effect": "events.weight",
+      "params": { "event": "goldenCoin", "percent": 25 },
+      "price": 500,
+      "growth": 1.8,
+      "maxLevel": 4
+    },
+    {
+      "id": "events.hunt",
+      "name": "Охотник на монстров",
+      "description": "Гоблины и боссы приходят на 25% чаще за уровень.",
+      "icon": "trophy",
+      "effect": "events.weight",
+      "params": { "event": ["goblin", "boss"], "percent": 25 },
+      "price": 900,
+      "growth": 1.9,
+      "maxLevel": 3,
+      "requires": { "events.golden": 1 }
+    },
+    {
+      "id": "events.magnet",
+      "name": "Магнит для монеток",
+      "description": "Под монетным дождём монетки ловятся с расстояния на 25% больше за уровень.",
+      "icon": "magnet",
+      "effect": "events.magnet",
+      "params": { "percent": 25 },
+      "price": 600,
+      "growth": 1.8,
+      "maxLevel": 4
+    },
+    {
+      "id": "events.reward",
+      "name": "Везунчик",
+      "description": "+15% к монеткам за случайные события за уровень.",
+      "icon": "star",
+      "effect": "income.multiplier",
+      "params": { "source": "event", "percent": 15 },
+      "price": 700,
+      "growth": 1.8,
+      "maxLevel": 5
+    },
+    {
+      "id": "events.chest.luck",
+      "name": "Чутьё на сокровища",
+      "description": "Редкие и легендарные сундуки выпадают на 25% чаще за уровень.",
+      "icon": "clover",
+      "effect": "chests.luck",
+      "params": { "percent": 25 },
+      "price": 1200,
+      "growth": 2,
+      "maxLevel": 4
+    },
+    {
+      "id": "events.chest.coins",
+      "name": "Двойное дно",
+      "description": "+15% к монеткам из сундуков за уровень.",
+      "icon": "chest",
+      "effect": "income.multiplier",
+      "params": { "source": "chest", "percent": 15 },
+      "price": 800,
+      "growth": 1.9,
+      "maxLevel": 4
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 using ADHDWindows.Core.Display;
 using ADHDWindows.Core.Hardships;
 using ADHDWindows.Core.RandomEvents;
+using ADHDWindows.Core.Upgrades;
 using ADHDWindows.Modules.Hardships.Screen;
 using ADHDWindows.Platform;
 
@@ -25,10 +26,14 @@ public sealed record CoinRainSettings(
 /// </summary>
 public sealed class CoinRainEvent : OverlayEvent
 {
+    /// <summary>Эффект улучшения: радиус ловли монеток больше на <c>percent</c> процентов за уровень.</summary>
+    public const string MagnetEffect = "events.magnet";
+
     private const int PoolSize = 24;
 
     private readonly List<Drop> _drops = [];
     private CoinRainSettings _settings = new();
+    private double _magnet = 1;
     private ScreenRect _area;
     private double _age;
     private double _spawn;
@@ -47,8 +52,16 @@ public sealed class CoinRainEvent : OverlayEvent
     /// <summary>Курсор, для проверок подменяется.</summary>
     internal Func<ScreenPoint> Cursor { get; set; } = CursorControl.Position;
 
-    protected override void OnStart() =>
+    /// <summary>Радиус ловли с магнитом из магазина.</summary>
+    internal double CatchRadius => _settings.CatchRadius * Volatile.Read(ref _magnet);
+
+    protected override void OnStart()
+    {
         _settings = EventData.Load(Context.Data, "events/rewards", "coinRain", new CoinRainSettings(), Context.Log);
+        Context.Events.Subscribe<UpgradesChanged>(change =>
+            Volatile.Write(ref _magnet, 1 + ((double)UpgradeEffects.Total(change.Owned, MagnetEffect, "percent") / 100)));
+        Context.Events.Publish(new UpgradesRequested());
+    }
 
     protected override void Create()
     {
@@ -84,6 +97,7 @@ public sealed class CoinRainEvent : OverlayEvent
         }
 
         var cursor = Cursor();
+        var radius = CatchRadius;
         var size = EventPictures.SmallCoin.Width * _settings.Scale;
         foreach (var drop in _drops.Where(drop => drop.Falling))
         {
@@ -91,7 +105,7 @@ public sealed class CoinRainEvent : OverlayEvent
             var center = new ScreenPoint((int)drop.X + (size / 2), (int)drop.Y + (size / 2));
             var dx = center.X - cursor.X;
             var dy = center.Y - cursor.Y;
-            if ((dx * dx) + (dy * dy) <= _settings.CatchRadius * _settings.CatchRadius)
+            if ((dx * dx) + (dy * dy) <= radius * radius)
             {
                 drop.Falling = false;
                 drop.Sprite.Hide();

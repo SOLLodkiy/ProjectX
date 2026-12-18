@@ -1,0 +1,53 @@
+{
+  // Защита от усложнений. Формат записей описан в clicks.json.
+  // Эффекты: hardships.warning (предупреждение раньше на seconds секунд за уровень), hardships.duration (короче на percent процентов, не больше 50),
+  // hardships.shield (отменяет одно усложнение раз в hours часов, делённых на уровень).
+  "branch": { "id": "hardships", "name": "Усложнения", "icon": "warning", "order": 6 },
+  "upgrades": [
+    {
+      "id": "hardships.warning",
+      "name": "Дозорный",
+      "description": "Предупреждение об усложнении на 10 секунд раньше за уровень.",
+      "icon": "warning",
+      "effect": "hardships.warning",
+      "params": { "seconds": 10 },
+      "price": 200,
+      "growth": 1.7,
+      "maxLevel": 5
+    },
+    {
+      "id": "hardships.duration",
+      "name": "Стойкость",
+      "description": "Усложнения короче на 8% за уровень.",
+      "icon": "clock",
+      "effect": "hardships.duration",
+      "params": { "percent": 8 },
+      "price": 700,
+      "growth": 1.9,
+      "maxLevel": 5
+    },
+    {
+      "id": "hardships.shield",
+      "name": "Щит",
+      "description": "Сам отменяет одно усложнение раз в 24 часа. Второй уровень — раз в 12 часов, третий — раз в 8.",
+      "icon": "shield",
+      "effect": "hardships.shield",
+      "params": { "hours": 24 },
+      "price": 1500,
+      "growth": 2.5,
+      "maxLevel": 3,
+      "requires": { "hardships.warning": 2 }
+    },
+    {
+      "id": "hardships.reward",
+      "name": "Боевые надбавки",
+      "description": "+20% к бонусу за пережитое усложнение за уровень.",
+      "icon": "medal",
+      "effect": "income.multiplier",
+      "params": { "source": "hardship", "percent": 20 },
+      "price": 500,
+      "growth": 1.8,
+      "maxLevel": 5
+    }
+  ]
+}

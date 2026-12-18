@@ -4,6 +4,8 @@ using ADHDWindows.Core.Media;
 using ADHDWindows.Core.Safety;
 using ADHDWindows.Core.Modules;
 using ADHDWindows.Core.Quests;
+using ADHDWindows.Core.Stats;
+using ADHDWindows.Core.Upgrades;
 using ADHDWindows.Modules.Locks.Games;
 using ADHDWindows.Modules.Locks.Sites;
 using ADHDWindows.Platform;
@@ -90,6 +92,14 @@ public sealed class LocksModule : IModule
         var sales = new SaleBook(context.Saves, TimeProvider.System);
         _sales = sales;
         context.Events.Subscribe<LockSaleRequested>(request => Run(() => StartSale(request)));
+        sales.Lucky += offer =>
+        {
+            context.Log.Info($"Удачная покупка: {offer.Name} бесплатно вместо {offer.Price}");
+            context.Events.Publish(new StatCounted("locks.lucky"));
+            context.Events.Publish(new FeedPosted("clover", context.Texts.Get("feed.lucky", offer.Name)));
+        };
+        context.Events.Subscribe<UpgradesChanged>(change => sales.SetUpgrades(change.Owned));
+        context.Events.Publish(new UpgradesRequested());
         sales.Changed += () => Run(() => _engine?.PublishOffers());
 
         // Проверка не должна замораживать настоящие программы человека из-за забытой настройки.
