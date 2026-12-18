@@ -42,7 +42,7 @@ public sealed class BrowserWatch(
     public const int SettleChecks = 3;
 
     /// <summary>Сколько не сворачивать браузер после просьбы открыть страницу расширений.</summary>
-    public static readonly TimeSpan SetupTime = TimeSpan.FromMinutes(3);
+    public static readonly TimeSpan SetupTime = TimeSpan.FromMinutes(5);
 
     private const int CacheLimit = 2048;
 
@@ -50,7 +50,7 @@ public sealed class BrowserWatch(
     private readonly Dictionary<ProcessStamp, BrowserEntry?> _browsers = [];
     private readonly Dictionary<ProcessStamp, DateTimeOffset> _firstSeen = [];
     private readonly Dictionary<IntPtr, (DateTimeOffset Since, int Seen)> _suspects = [];
-    private readonly Dictionary<string, DateTimeOffset> _setupUntil = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (DateTimeOffset Until, ExtensionProblemKind Kind)> _setups = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<IntPtr> _minimized = [];
     private readonly HashSet<IntPtr> _reported = [];
     private IReadOnlyList<ExtensionProblem> _problems = [];
@@ -103,7 +103,10 @@ public sealed class BrowserWatch(
         }
     }
 
-    /// <summary>Открывает страницу расширений браузера и ненадолго перестаёт его сворачивать.</summary>
+    /// <summary>
+    /// Показывает браузер и ненадолго перестаёт его сворачивать. Адрес страницы расширений передаётся ради Firefox:
+    /// браузеры на Chromium из командной строки её не открывают и показывают новую вкладку.
+    /// </summary>
     public void OpenExtensionsPage(string browserId)
     {
         if (catalog.Browsers.FirstOrDefault(entry => string.Equals(entry.Id, browserId, StringComparison.OrdinalIgnoreCase)) is not { } browser)
@@ -111,7 +114,8 @@ public sealed class BrowserWatch(
             return;
         }
 
-        _setupUntil[browser.Id] = clock.GetUtcNow() + SetupTime;
+        var kind = _problems.FirstOrDefault(problem => problem.BrowserId == browser.Id)?.Kind ?? ExtensionProblemKind.Missing;
+        _setups[browser.Id] = (clock.GetUtcNow() + SetupTime, kind);
         var running = _browsers.Where(pair => pair.Value?.Id == browser.Id).Select(pair => pair.Key).FirstOrDefault(system.IsAlive);
         if (running != default && browsers.ImagePath(running) is { } path)
         {
@@ -122,7 +126,8 @@ public sealed class BrowserWatch(
 
             _minimized.Clear();
             browsers.Launch(path, [.. ProfileArguments(browsers.CommandLine(running)), browser.ExtensionsPage]);
-            log.Info($"Открыта страница расширений: {browser.Name}");
+            events.Publish(new ExtensionSetupStarted(browser.Id, browser.Name, browser.ExtensionsPage, kind));
+            log.Info($"Подключение расширения: {browser.Name}");
         }
     }
 
@@ -152,10 +157,18 @@ public sealed class BrowserWatch(
             _firstSeen[process] = now;
         }
 
+        if (_setups.TryGetValue(browser.Id, out var setup)
+            && sessions.Any(item => item.Ready && item.Browser == process
+                && (setup.Kind == ExtensionProblemKind.Missing || item.IncognitoAllowed)))
+        {
+            _setups.Remove(browser.Id);
+            events.Publish(new ExtensionConnected(browser.Id));
+        }
+
         var title = browsers.Title(window.Handle);
         if (title.Length == 0
             || catalog.ExtensionPageTitles.Any(word => title.Contains(word, StringComparison.OrdinalIgnoreCase))
-            || (_setupUntil.TryGetValue(browser.Id, out var until) && now < until))
+            || (_setups.TryGetValue(browser.Id, out setup) && now < setup.Until))
         {
             return null;
         }

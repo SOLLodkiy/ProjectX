@@ -54,6 +54,7 @@ public partial class App : Application
     private WatchdogProcess? _watchdog;
     private NamedSignal? _emergencyStop;
     private NamedSignal? _hotkeyBusy;
+    private NamedSignal? _quit;
     private GlobalHotkey? _fallbackHotkey;
     private readonly ErrorBurst _uiErrors = new(MaxUiErrors, UiErrorWindow);
     private Hotkey _hotkey = Hotkey.Default;
@@ -155,7 +156,8 @@ public partial class App : Application
                 _eventScreen.Fill,
                 () => _cosmeticsScreen.Open(),
                 () => _betsScreen.Open(),
-                () => _cardsScreen.Open()));
+                () => _cardsScreen.Open(),
+                options.DeveloperMode ? null : new Autostart(Environment.ProcessPath!)));
 
         if (hudSettings is not null)
         {
@@ -175,6 +177,9 @@ public partial class App : Application
         // Модуль мог заблокировать уже открытые программы раньше, чем загрузилась дизайн-система.
         _lockScreen.Open();
         _extensionScreen.Open();
+
+        // Установщик просит закрыться перед обновлением и удалением.
+        _quit = new NamedSignal(ScopedName.Quit(paths.InstallDir), () => Dispatcher.BeginInvoke(() => Shutdown()));
 
         _started = true;
         if (_designReady && options.OpenShowcase)
@@ -364,6 +369,7 @@ public partial class App : Application
         _host?.Dispose();
         _emergencyStop?.Dispose();
         _hotkeyBusy?.Dispose();
+        _quit?.Dispose();
         _instanceGuard?.Dispose();
         base.OnExit(e);
     }

@@ -265,7 +265,7 @@
       "match": [ { "company": "Microsoft*", "product": "Microsoft Edge*" } ] },
     { "id": "yandex", "name": "Яндекс Браузер", "extensionsPage": "browser://extensions",
       "match": [ { "company": "YANDEX*", "product": "Yandex" } ] },
-    { "id": "firefox", "name": "Firefox", "extensionsPage": "about:addons",
+    { "id": "firefox", "name": "Firefox", "extensionsPage": "about:debugging#/runtime/this-firefox",
       "match": [ { "company": "Mozilla*", "product": "Firefox*" } ] }
   ],
 

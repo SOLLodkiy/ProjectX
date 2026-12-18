@@ -28,6 +28,7 @@
     <Project Path="src/ADHDWindows.Modules.Time/ADHDWindows.Modules.Time.csproj" />
     <Project Path="src/ADHDWindows.Modules.Upgrades/ADHDWindows.Modules.Upgrades.csproj" />
     <Project Path="src/ADHDWindows.Platform/ADHDWindows.Platform.csproj" />
+    <Project Path="src/ADHDWindows.Setup/ADHDWindows.Setup.csproj" />
     <Project Path="src/ADHDWindows.Watchdog/ADHDWindows.Watchdog.csproj" />
   </Folder>
   <Folder Name="/tools/">

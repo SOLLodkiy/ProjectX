@@ -16,6 +16,13 @@ public static class ScopedName
 
     public static string EmergencyStop(Guid session) => $@"Local\ADHDWindows.EmergencyStop.{session:N}";
 
+    /// <summary>
+    /// Просьба закрыться для копии программы из папки <paramref name="installDir"/>. Её посылает установщик,
+    /// он повторяет это имя у себя: <c>AppControl</c> в проекте ADHDWindows.Setup.
+    /// </summary>
+    public static string Quit(string installDir) =>
+        ForPath("ADHDWindows.Quit", Path.TrimEndingDirectorySeparator(Path.GetFullPath(installDir)));
+
     /// <summary>Переменная окружения с другим именем канала браузера. Её наследует мост, запущенный браузером.</summary>
     public const string BrowserBridgeVariable = "ADHDWINDOWS_BRIDGE";
 

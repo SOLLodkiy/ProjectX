@@ -7,7 +7,7 @@ using ADHDWindows.Core.Locks;
 
 namespace ADHDWindows.App.Locks;
 
-/// <summary>Связывает наблюдение за браузерами с окном «Нужно расширение». Создаётся до запуска ядра, как экран покупки.</summary>
+/// <summary>Связывает наблюдение за браузерами с окнами «Нужно расширение» и «Подключение расширения». Создаётся до запуска ядра, как экран покупки.</summary>
 internal sealed class ExtensionScreen : IDisposable
 {
     private readonly IEventBus _events;
@@ -17,6 +17,7 @@ internal sealed class ExtensionScreen : IDisposable
     private readonly List<IDisposable> _subscriptions;
     private IReadOnlyList<ExtensionProblem> _problems = [];
     private ExtensionScreenWindow? _window;
+    private ExtensionGuideWindow? _guide;
 
     public ExtensionScreen(IEventBus events, TextCatalog texts, Func<bool> designReady, Dispatcher dispatcher)
     {
@@ -28,6 +29,8 @@ internal sealed class ExtensionScreen : IDisposable
         [
             events.Subscribe<ExtensionProblemsChanged>(change => OnUi(() => Update(change.Problems))),
             events.Subscribe<ExtensionScreenRequested>(_ => OnUi(Open)),
+            events.Subscribe<ExtensionSetupStarted>(setup => OnUi(() => ShowGuide(setup))),
+            events.Subscribe<ExtensionConnected>(connected => OnUi(() => Connected(connected.BrowserId))),
         ];
     }
 
@@ -50,6 +53,23 @@ internal sealed class ExtensionScreen : IDisposable
     {
         _subscriptions.ForEach(subscription => subscription.Dispose());
         _window?.Close();
+        _guide?.Close();
+    }
+
+    private void ShowGuide(ExtensionSetupStarted setup)
+    {
+        _guide?.Close();
+        _guide = new ExtensionGuideWindow(_texts, setup, ExtensionFolder);
+        _guide.Closed += (_, _) => _guide = null;
+        _guide.Show();
+    }
+
+    private void Connected(string browserId)
+    {
+        if (_guide?.BrowserId == browserId)
+        {
+            _guide.ShowConnected();
+        }
     }
 
     private static void OpenFolder()

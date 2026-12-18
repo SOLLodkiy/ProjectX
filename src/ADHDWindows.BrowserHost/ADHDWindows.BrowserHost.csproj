@@ -9,6 +9,9 @@
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <TieredPGO>false</TieredPGO>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- В установленной программе среда .NET лежит рядом, в папке dotnet. Действует только на dotnet publish. -->
+    <AppHostDotNetSearch>AppRelative</AppHostDotNetSearch>
+    <AppHostRelativeDotNet>../dotnet</AppHostRelativeDotNet>
   </PropertyGroup>
 
   <ItemGroup>

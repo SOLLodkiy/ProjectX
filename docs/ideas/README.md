@@ -2,7 +2,7 @@
 
 | № | Идея | Файл | Этап |
 | --- | --- | --- | --- |
-| 001 | Концепция, стиль и общие правила | [001-concept-and-style.md](001-concept-and-style.md) | 01, 02, 05 |
+| 001 | Концепция, стиль и общие правила | [001-concept-and-style.md](001-concept-and-style.md) | 01, 02, 05, 27 |
 | 002 | Монетки и HUD | [002-coins-hud.md](002-coins-hud.md) | 03 |
 | 003 | Монетки за клики | [003-clicks.md](003-clicks.md) | 04 |
 | 004 | Блокировка сайтов и программ, цены | [004-locks-and-prices.md](004-locks-and-prices.md) | 06, 07, 08 |

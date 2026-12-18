@@ -7,6 +7,9 @@
     <!-- Сторож всё время ждёт и должен занимать как можно меньше памяти. -->
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <TieredPGO>false</TieredPGO>
+    <!-- В установленной программе среда .NET лежит рядом, в папке dotnet. Действует только на dotnet publish. -->
+    <AppHostDotNetSearch>AppRelative</AppHostDotNetSearch>
+    <AppHostRelativeDotNet>../dotnet</AppHostRelativeDotNet>
   </PropertyGroup>
 
   <ItemGroup>

@@ -11,22 +11,12 @@ namespace ADHDWindows.Modules.Locks.Sites;
 /// </summary>
 public static class NativeHost
 {
-    public const string Name = "com.adhdwindows.bridge";
+    public const string Name = NativeHostKeys.Name;
 
     /// <summary>Код расширения в Chromium. Он постоянный, потому что в манифесте задан открытый ключ.</summary>
     public const string ChromiumId = "diodcdmoopmnbkgblgffcbbhompfhpgg";
 
     public const string FirefoxId = "adhdwindows@adhdwindows.app";
-
-    private static readonly string[] ChromiumKeys =
-    [
-        @"Software\Google\Chrome\NativeMessagingHosts",
-        @"Software\Chromium\NativeMessagingHosts",
-        @"Software\Microsoft\Edge\NativeMessagingHosts",
-        @"Software\Yandex\YandexBrowser\NativeMessagingHosts",
-    ];
-
-    private const string FirefoxKey = @"Software\Mozilla\NativeMessagingHosts";
 
     public static string DefaultHostPath => Path.Combine(AppContext.BaseDirectory, "browser-host", "ADHDWindows.BrowserHost.exe");
 
@@ -47,12 +37,12 @@ public static class NativeHost
             WriteIfChanged(chromium, Manifest(hostPath, "allowed_origins", $"chrome-extension://{ChromiumId}/"));
             WriteIfChanged(firefox, Manifest(hostPath, "allowed_extensions", FirefoxId));
 
-            foreach (var key in ChromiumKeys)
+            foreach (var key in NativeHostKeys.Chromium)
             {
                 SetDefault($@"{key}\{Name}", chromium);
             }
 
-            SetDefault($@"{FirefoxKey}\{Name}", firefox);
+            SetDefault($@"{NativeHostKeys.Firefox}\{Name}", firefox);
             return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException)

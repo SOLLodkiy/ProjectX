@@ -13,6 +13,11 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
   </ItemGroup>
 
+  <!-- Установщик собран под .NET Framework, поэтому его логика проверяется по исходникам. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\ADHDWindows.Setup\Engine\*.cs" LinkBase="SetupEngine" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="Xunit" />
     <Using Include="System.IO" />

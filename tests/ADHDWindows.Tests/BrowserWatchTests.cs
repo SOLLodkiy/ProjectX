@@ -158,6 +158,30 @@ public sealed class BrowserWatchTests
     }
 
     [Fact]
+    public void Connected_extension_is_reported_once_after_the_setup_was_asked_for()
+    {
+        _system.Add(2, Chrome, "YouTube - Google Chrome");
+        var started = new List<ExtensionSetupStarted>();
+        var connected = new List<ExtensionConnected>();
+        _bus.Subscribe<ExtensionSetupStarted>(started.Add);
+        _bus.Subscribe<ExtensionConnected>(connected.Add);
+        var watch = NewWatch();
+        watch.Check(_sessions);
+        _clock.Advance(BrowserWatch.Grace);
+        watch.Check(_sessions);
+
+        watch.OpenExtensionsPage("chrome");
+        watch.Check(_sessions);
+        Assert.Equal(new ExtensionSetupStarted("chrome", "Google Chrome", "chrome://extensions", ExtensionProblemKind.Missing), Assert.Single(started));
+        Assert.Empty(connected);
+
+        Connect(incognito: false, "YouTube");
+        watch.Check(_sessions);
+        watch.Check(_sessions);
+        Assert.Equal("chrome", Assert.Single(connected).BrowserId);
+    }
+
+    [Fact]
     public void Check_limited_to_a_profile_skips_other_browsers()
     {
         _system.Add(1, Chrome, "YouTube - Google Chrome");

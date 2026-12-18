@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- .NET Framework 4.8 уже есть в Windows 10 и 11: установщик остаётся одним маленьким файлом и работает,
+         даже когда среда .NET программы уже удалена. -->
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>$(RepoRoot)assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyTitle>ADHDWindows Setup</AssemblyTitle>
+    <Product>ADHDWindows</Product>
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.Web.Extensions" />
+  </ItemGroup>
+
+  <!-- Имена записей в реестре общие с программой. -->
+  <ItemGroup>
+    <Compile Include="..\ADHDWindows.Platform\Autostart.cs" Link="Shared\Autostart.cs" />
+    <Compile Include="..\ADHDWindows.Modules.Locks\Sites\NativeHostKeys.cs" Link="Shared\NativeHostKeys.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="$(RepoRoot)assets\palette.json" LogicalName="palette.json" />
+    <EmbeddedResource Include="$(RepoRoot)assets\sprites\atlas.json" LogicalName="atlas.json" />
+    <EmbeddedResource Include="$(RepoRoot)assets\sprites\atlas.png" LogicalName="atlas.png" />
+    <EmbeddedResource Include="$(RepoRoot)assets\fonts\body.json" LogicalName="body.json" />
+    <EmbeddedResource Include="$(RepoRoot)assets\fonts\title.json" LogicalName="title.json" />
+    <!-- Файлы программы кладёт tools/build-installer.ps1. Без них получается файл для удаления. -->
+    <EmbeddedResource Include="$(SetupPayload)" LogicalName="payload.zip" Condition="'$(SetupPayload)' != ''" />
+  </ItemGroup>
+
+</Project>

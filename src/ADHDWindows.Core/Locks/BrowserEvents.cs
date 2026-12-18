@@ -19,5 +19,12 @@ public sealed record ExtensionProblemsChanged(IReadOnlyList<ExtensionProblem> Pr
 /// <summary>Нужно показать экран с просьбой включить расширение.</summary>
 public sealed record ExtensionScreenRequested;
 
-/// <summary>Игрок попросил открыть страницу расширений браузера.</summary>
+/// <summary>Игрок подключает расширение: браузер нужно показать и на время перестать сворачивать.</summary>
 public sealed record ExtensionPageRequested(string BrowserId);
+
+/// <summary>Браузер показан и ждёт подключения расширения: пора показать шаги.</summary>
+/// <param name="ExtensionsPage">Адрес страницы расширений в этом браузере.</param>
+public sealed record ExtensionSetupStarted(string BrowserId, string BrowserName, string ExtensionsPage, ExtensionProblemKind Kind);
+
+/// <summary>Расширение браузера, которое подключал игрок, вышло на связь.</summary>
+public sealed record ExtensionConnected(string BrowserId);

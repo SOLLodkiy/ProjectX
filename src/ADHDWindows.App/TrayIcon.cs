@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows.Forms;
 using ADHDWindows.Core.Data;
 using ADHDWindows.Core.Hud;
+using ADHDWindows.Platform;
 
 namespace ADHDWindows.App;
 
@@ -74,6 +75,25 @@ internal sealed class TrayIcon : IDisposable
         menu.Items.Add(texts.Get("tray.progress"), null, (_, _) => actions.OnProgress());
         menu.Items.Add(texts.Get("tray.stats"), null, (_, _) => actions.OnStats());
         menu.Items.Add(texts.Get("tray.locks"), null, (_, _) => actions.OnLocks());
+        if (actions.Autostart is { } autostart)
+        {
+            // Запуск с Windows могут отключить в Диспетчере задач, поэтому отметка читается при каждом открытии меню.
+            var item = new ToolStripMenuItem(texts.Get("tray.autostart"));
+            item.Click += (_, _) =>
+            {
+                if (autostart.IsEnabled)
+                {
+                    autostart.Disable();
+                }
+                else
+                {
+                    autostart.Enable();
+                }
+            };
+            menu.Opening += (_, _) => item.Checked = autostart.IsEnabled;
+            menu.Items.Add(item);
+        }
+
         menu.Items.Add(new ToolStripMenuItem(texts.Get("tray.emergency", actions.EmergencyHotkey)) { Enabled = false });
         menu.Items.Add(texts.Get("tray.exit"), null, (_, _) => actions.OnExit());
 
@@ -158,4 +178,5 @@ internal sealed record TrayActions(
     Action<ToolStripMenuItem>? FillEvents = null,
     Action? OnCosmetics = null,
     Action? OnBets = null,
-    Action? OnCards = null);
+    Action? OnCards = null,
+    Autostart? Autostart = null);

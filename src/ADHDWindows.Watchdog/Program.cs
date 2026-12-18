@@ -14,6 +14,10 @@ namespace ADHDWindows.Watchdog;
 /// </summary>
 internal static class Program
 {
+    /// <summary>Команда установщика: откатить всё, что осталось от прошлых запусков. Дальше идут папка программы и папка данных.</summary>
+    private const string RestoreCommand = "--restore";
+
+    private const int RestoreFailed = 1;
     private const int InvalidArguments = 2;
 
     /// <summary>Столько программа может закрываться сама: она сохраняет данные и снимает эффекты модулей.</summary>
@@ -23,6 +27,11 @@ internal static class Program
 
     private static int Main(string[] args)
     {
+        if (args is [RestoreCommand, var installDir, var userDir])
+        {
+            return RestoreAll(new AppPaths(installDir, userDir));
+        }
+
         if (WatchdogArguments.Parse(args) is not { } options)
         {
             return InvalidArguments;
@@ -46,14 +55,35 @@ internal static class Program
             }
         }
 
-        var recovery = new RecoveryService(
-            new ChangeJournal(paths.RecoveryPath, log),
-            () => ModuleLoader.LoadRestorers(paths.ModulesDir, log),
-            log);
-        recovery.RestoreSession(options.Session);
+        NewRecovery(paths, new ChangeJournal(paths.RecoveryPath, log), log).RestoreSession(options.Session);
         log.Info("Сторож завершён");
         return 0;
     }
+
+    /// <summary>Вызывается перед удалением программы, когда она уже закрыта: после удаления откатывать будет нечем.</summary>
+    private static int RestoreAll(AppPaths paths)
+    {
+        if (!File.Exists(paths.RecoveryPath))
+        {
+            return 0;
+        }
+
+        var log = new FileLog(paths.LogsDir, "watchdog-");
+        var journal = new ChangeJournal(paths.RecoveryPath, log);
+        NewRecovery(paths, journal, log).RestoreAll();
+        try
+        {
+            return journal.Read().Count == 0 ? 0 : RestoreFailed;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or TimeoutException)
+        {
+            log.Error("Реестр изменений недоступен", exception);
+            return RestoreFailed;
+        }
+    }
+
+    private static RecoveryService NewRecovery(AppPaths paths, ChangeJournal journal, ILog log) =>
+        new(journal, () => ModuleLoader.LoadRestorers(paths.ModulesDir, log), log);
 
     private static Process? OpenApp(WatchdogArguments options)
     {

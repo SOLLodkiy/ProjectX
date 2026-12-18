@@ -11,8 +11,9 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- WFO0003 относится к приложениям WinForms. Здесь интерфейс на WPF, и масштаб задаётся в манифесте. -->
     <NoWarn>$(NoWarn);WFO0003</NoWarn>
-    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
-    <PublishSelfContained>true</PublishSelfContained>
+    <!-- В установленной программе среда .NET лежит рядом, в папке dotnet. Действует только на dotnet publish. -->
+    <AppHostDotNetSearch>AppRelative</AppHostDotNetSearch>
+    <AppHostRelativeDotNet>./dotnet</AppHostRelativeDotNet>
   </PropertyGroup>
 
   <ItemGroup>
