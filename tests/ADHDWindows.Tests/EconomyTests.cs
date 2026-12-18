@@ -224,6 +224,14 @@ public sealed class EconomyTests : IDisposable
     public void Short_format_never_rounds_up(long value, string expected) =>
         Assert.Equal(expected, CoinFormat.Short(value));
 
+    [Theory]
+    [InlineData(800, "800")]
+    [InlineData(9999, "9999")]
+    [InlineData(10_898, "10\u00A0898")]
+    [InlineData(1_234_567, "1\u00A0234\u00A0567")]
+    public void Exact_format_keeps_every_coin(long value, string expected) =>
+        Assert.Equal(expected, CoinFormat.Exact(value));
+
     [Fact]
     public void Gain_has_a_sign() => Assert.Equal("+1", CoinFormat.Gain(1));
 }

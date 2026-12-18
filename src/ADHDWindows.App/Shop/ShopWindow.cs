@@ -93,7 +93,7 @@ internal sealed class ShopWindow : PixelWindow
     public void ShowBalance(long balance, long stars = 0)
     {
         _stars.Text = _texts.Get("shop.stars", CoinFormat.Short(stars));
-        _balance.Text = _texts.Get("shop.balance", CoinFormat.Short(balance));
+        _balance.Text = _texts.Get("shop.balance", CoinFormat.Exact(balance));
         foreach (var row in _rows.Values)
         {
             row.ShowBalance(row.Currency == UpgradeCurrency.Stars ? stars : balance);
@@ -243,7 +243,7 @@ internal sealed class ShopRow : PixelFrame
         }
         else
         {
-            _status.Text = _texts.Get(Currency == UpgradeCurrency.Stars ? "shop.price.stars" : "shop.price", CoinFormat.Short(offer.NextPrice!.Value));
+            _status.Text = _texts.Get(Currency == UpgradeCurrency.Stars ? "shop.price.stars" : "shop.price", CoinFormat.Exact(offer.NextPrice!.Value));
             _status.Foreground = PixelAssets.Current.Brush("gold");
         }
     }

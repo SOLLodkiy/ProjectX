@@ -228,12 +228,13 @@ public sealed class HardshipRecoveryTests : IDisposable
         WaitUntil(() => WatchdogLog().Contains("Горячая клавиша зарегистрирована"), "горячая клавиша");
 
         // Клавиша пропуска регистрируется уже после запуска усложнения.
+        var price = new ADHDWindows.Core.Economy.PriceSpread(15).Apply("hardship:skip:Medium", 120);
         WaitUntil(
             () =>
             {
                 PressTestHotkey(0x79);
                 Thread.Sleep(300);
-                return AppLog().Contains("Усложнение пропущено за 120: lava");
+                return AppLog().Contains($"Усложнение пропущено за {price}: lava");
             },
             "пропуск лавы с клавиатуры");
         Assert.Contains("Усложнение снято: lava", AppLog());

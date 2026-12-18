@@ -71,8 +71,8 @@ internal sealed class EventScreen : IDisposable
                 _texts.Get(
                     "events.sale.toast.text",
                     sale.Offer.Name,
-                    CoinFormat.Short(sale.SalePrice),
-                    CoinFormat.Short(sale.Offer.Price),
+                    CoinFormat.Exact(sale.SalePrice),
+                    CoinFormat.Exact(sale.Offer.Price),
                     sale.Until.ToLocalTime().ToString("HH:mm", CultureInfo.CurrentCulture)),
                 "shop")),
             events.Subscribe<EventDialogShown>(shown => OnUi(() => ShowDialog(shown.Dialog))),

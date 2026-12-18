@@ -33,16 +33,9 @@ function text(key, ...values) {
   return format(assets.texts[key] ?? key, ...values);
 }
 
-/** Сокращение чисел как в HUD программы. */
+/** Точная сумма, от 10 000 с пробелами между тысячами: так же цены показывает программа. */
 function coins(value) {
-  const units = [[1e9, "B"], [1e6, "M"], [1e3, "K"]];
-  for (const [size, unit] of units) {
-    if (value >= size * 10) {
-      return Math.floor(value / size) + unit;
-    }
-  }
-
-  return String(value);
+  return value < 10000 ? String(value) : String(value).replace(/\B(?=(\d{3})+$)/g, "\u00A0");
 }
 
 async function ask(payload) {

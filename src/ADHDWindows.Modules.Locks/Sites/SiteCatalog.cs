@@ -1,4 +1,7 @@
+using System.Text.Json.Serialization;
 using ADHDWindows.Core.Data;
+using ADHDWindows.Core.Economy;
+using ADHDWindows.Core.Locks;
 
 namespace ADHDWindows.Modules.Locks.Sites;
 
@@ -18,8 +21,12 @@ public sealed record SiteCatalog(
 {
     public const string DataKey = "locks/sites";
 
+    /// <summary>Разброс цен. Цены в записях каталога базовые, игрок видит цену из <see cref="Offer(SiteEntry)"/>.</summary>
+    [JsonIgnore]
+    public PriceSpread Spread { get; init; } = PriceSpread.None;
+
     /// <summary>Без каталога неизвестно, что бесплатно: claude.ai мог бы оказаться заблокированным.</summary>
-    public static SiteCatalog Load(GameData data)
+    public static SiteCatalog Load(GameData data, PriceSpread? spread = null)
     {
         if (!data.TryGet<SiteCatalog>(DataKey, out var catalog) || catalog is null)
         {
@@ -27,7 +34,18 @@ public sealed record SiteCatalog(
         }
 
         catalog.Validate();
-        return catalog;
+        return catalog with { Spread = spread ?? PriceSpread.None };
+    }
+
+    public LockOffer Offer(SiteEntry site) => Offer(site.Domain, site.Name, site.Price);
+
+    /// <summary>Сайт вне каталога.</summary>
+    public LockOffer DefaultOffer(string domain) => Offer(domain, domain, DefaultPrice);
+
+    private LockOffer Offer(string domain, string name, long price)
+    {
+        var key = SiteClassifier.KeyPrefix + domain;
+        return new LockOffer(key, name, Spread.Apply(key, price), LockKind.Site);
     }
 
     public void Validate()

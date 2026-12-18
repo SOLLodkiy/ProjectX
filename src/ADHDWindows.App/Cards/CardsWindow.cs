@@ -115,7 +115,8 @@ internal sealed class CardsWindow : PixelWindow
         header.Children.Add(count);
         header.Children.Add(new PixelText
         {
-            Text = set.Title,
+            Text = set.Title.ToUpper(System.Globalization.CultureInfo.CurrentCulture),
+            FontRole = PixelFontRole.Title,
             Foreground = PixelAssets.Current.Brush(set.Completed is null ? "gold" : "green"),
             VerticalAlignment = VerticalAlignment.Center,
         });

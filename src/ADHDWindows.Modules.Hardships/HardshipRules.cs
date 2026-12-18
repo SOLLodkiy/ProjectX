@@ -1,4 +1,5 @@
 using ADHDWindows.Core.Data;
+using ADHDWindows.Core.Economy;
 using ADHDWindows.Core.Hardships;
 using ADHDWindows.Core.Logging;
 
@@ -119,6 +120,13 @@ public sealed record HardshipRules(
             combo = ComboRules.Default;
         }
 
+        var spread = PriceSpread.Load(data, log);
+        foreach (var (level, rules) in levels.ToList())
+        {
+            levels[level] = rules with { Skip = spread.Apply($"hardship:skip:{level}", rules.Skip) };
+        }
+
+        combo = combo with { Skip = spread.Apply("hardship:skip:combo", combo.Skip) };
         return new HardshipRules(
             Positive(loaded.IntervalMinutes, Default.IntervalMinutes),
             loaded.SpreadMinutes >= 0 ? loaded.SpreadMinutes : Default.SpreadMinutes,

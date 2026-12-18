@@ -25,11 +25,11 @@ public sealed class SiteClassifier(SiteCatalog catalog)
 
         if (catalog.Sites.Where(site => Domain.IsUnder(host, site.Domain)).MaxBy(site => site.Domain.Length) is { } entry)
         {
-            return new SiteVerdict(new LockOffer(KeyPrefix + entry.Domain, entry.Name, entry.Price, LockKind.Site), "каталог");
+            return new SiteVerdict(catalog.Offer(entry), "каталог");
         }
 
         var whole = Domain.Registrable(host, _suffixes);
-        return new SiteVerdict(new LockOffer(KeyPrefix + whole, whole, catalog.DefaultPrice, LockKind.Site), "цена по умолчанию");
+        return new SiteVerdict(catalog.DefaultOffer(whole), "цена по умолчанию");
     }
 
     /// <summary>Предложение по коду покупки. Код приходит из браузера, поэтому цена всегда считается здесь заново.</summary>

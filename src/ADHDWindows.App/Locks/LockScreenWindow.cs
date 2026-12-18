@@ -90,7 +90,7 @@ internal sealed class LockScreenWindow : PixelWindow
 
     public void ShowBalance(long balance)
     {
-        _balance.Text = _texts.Get("lock.balance", CoinFormat.Short(balance));
+        _balance.Text = _texts.Get("lock.balance", CoinFormat.Exact(balance));
         foreach (var (button, price) in _buttons)
         {
             button.IsEnabled = balance >= price;
@@ -121,7 +121,7 @@ internal sealed class LockScreenWindow : PixelWindow
         text.Children.Add(new PixelText { Text = offer.Name, Wrap = true });
         text.Children.Add(new PixelText
         {
-            Text = _texts.Get("lock.price", CoinFormat.Short(offer.Price)),
+            Text = _texts.Get("lock.price", CoinFormat.Exact(offer.Price)),
             Foreground = PixelAssets.Current.Brush("gold"),
             Margin = new Thickness(0, 2, 0, 0),
         });

@@ -58,7 +58,7 @@ internal sealed class BetsWindow : PixelWindow
     }
 
     /// <summary>«Сдаться». Первый клик только спрашивает: ставка сгорит.</summary>
-    public PixelButton Surrender { get; } = new() { Kind = PixelButtonKind.Danger, Focusable = false, Margin = new Thickness(0, 4, 0, 0) };
+    public PixelButton Surrender { get; } = new() { Kind = PixelButtonKind.Danger, Focusable = false, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 6, 0, 0) };
 
     internal IReadOnlyList<BetRow> Rows => _rows;
 

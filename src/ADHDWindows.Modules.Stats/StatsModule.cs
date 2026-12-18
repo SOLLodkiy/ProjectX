@@ -58,10 +58,10 @@ public sealed class StatsModule : IModule
         context.Events.Subscribe<FeedPosted>(posted => recorder.Post(posted.Icon, posted.Text));
         context.Events.Subscribe<ItemUnlocked>(unlocked => recorder.Post(
             "unlock",
-            texts.Get("feed.unlocked", unlocked.Offer.Name, CoinFormat.Short(unlocked.Offer.Price))));
+            texts.Get("feed.unlocked", unlocked.Offer.Name, CoinFormat.Exact(unlocked.Offer.Price))));
         context.Events.Subscribe<UpgradePurchased>(purchased => recorder.OnUpgrade(
             purchased,
-            texts.Get(purchased.Currency == UpgradeCurrency.Stars ? "feed.upgrade.stars" : "feed.upgrade", purchased.Name, purchased.Level, CoinFormat.Short(purchased.Price))));
+            texts.Get(purchased.Currency == UpgradeCurrency.Stars ? "feed.upgrade.stars" : "feed.upgrade", purchased.Name, purchased.Level, CoinFormat.Exact(purchased.Price))));
         context.Events.Subscribe<StatsRequested>(_ => context.Events.Publish(new StatsChanged(recorder.Snapshot(context.Economy.Balance))));
 
         _worker = new Thread(Work) { IsBackground = true, Name = "Stats", Priority = ThreadPriority.BelowNormal };

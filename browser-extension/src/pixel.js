@@ -35,7 +35,7 @@ export async function loadPalette() {
 }
 
 function glyph(font, symbol) {
-  return font.map.get(symbol.codePointAt(0)) ?? font.fallback;
+  return font.map.get(symbol === "\u00A0" ? 32 : symbol.codePointAt(0)) ?? font.fallback;
 }
 
 export function measure(font, text) {

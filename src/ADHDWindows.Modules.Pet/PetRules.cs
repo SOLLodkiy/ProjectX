@@ -1,4 +1,5 @@
 using ADHDWindows.Core.Data;
+using ADHDWindows.Core.Economy;
 using ADHDWindows.Core.Logging;
 
 namespace ADHDWindows.Modules.Pet;
@@ -104,7 +105,7 @@ public sealed record PetRules(
             return Default;
         }
 
-        return rules;
+        return rules with { FeedPrice = PriceSpread.Load(data, log).Apply("pet:feed", rules.FeedPrice) };
     }
 
     /// <summary>Уровень питомца, у которого <paramref name="food"/> очков роста: от 1 до <see cref="MaxLevel"/>.</summary>

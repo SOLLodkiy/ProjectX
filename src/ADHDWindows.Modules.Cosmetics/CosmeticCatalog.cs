@@ -1,6 +1,7 @@
 using System.Text.Json;
 using ADHDWindows.Core.Cosmetics;
 using ADHDWindows.Core.Data;
+using ADHDWindows.Core.Economy;
 using ADHDWindows.Core.Logging;
 
 namespace ADHDWindows.Modules.Cosmetics;
@@ -33,6 +34,7 @@ public static class CosmeticCatalog
     public static IReadOnlyList<CosmeticItem> Load(GameData data, ILog log, ISet<char>? paletteKeys = null, ISet<string>? paletteNames = null)
     {
         var items = new List<CosmeticItem>();
+        var spread = PriceSpread.Load(data, log);
         var codes = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (file, slot) in Files)
         {
@@ -58,7 +60,7 @@ public static class CosmeticCatalog
                     continue;
                 }
 
-                items.Add(item);
+                items.Add(item with { Price = spread.Apply($"cosmetic:{item.Code}", item.Price) });
             }
         }
 

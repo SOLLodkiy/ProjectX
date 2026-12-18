@@ -249,8 +249,8 @@ internal sealed class StatsWindow : PixelWindow
         }
 
         var entries = snapshot.Collection
-            .Select(item => (item.When, Icon: IconOf(item.Kind), Name: item.Name, Price: CoinFormat.Short(item.Price)))
-            .Concat(snapshot.Upgrades.Select(upgrade => (upgrade.When, Icon: upgrade.Currency == UpgradeCurrency.Stars ? "star" : "arrow_up", Name: _texts.Get("stats.collection.upgrade", upgrade.Name, upgrade.Level), Price: upgrade.Currency == UpgradeCurrency.Stars ? _texts.Get("shop.stars.amount", upgrade.Price) : CoinFormat.Short(upgrade.Price))))
+            .Select(item => (item.When, Icon: IconOf(item.Kind), Name: item.Name, Price: CoinFormat.Exact(item.Price)))
+            .Concat(snapshot.Upgrades.Select(upgrade => (upgrade.When, Icon: upgrade.Currency == UpgradeCurrency.Stars ? "star" : "arrow_up", Name: _texts.Get("stats.collection.upgrade", upgrade.Name, upgrade.Level), Price: upgrade.Currency == UpgradeCurrency.Stars ? _texts.Get("shop.stars.amount", upgrade.Price) : CoinFormat.Exact(upgrade.Price))))
             .OrderByDescending(entry => entry.When)
             .ToList();
 

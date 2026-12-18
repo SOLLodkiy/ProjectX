@@ -11,7 +11,7 @@ namespace ADHDWindows.Modules.Prestige;
 /// <param name="OverPower">Степень для заработка сверх порога: при 0.5 вчетверо больший заработок даёт вдвое больше звёзд.</param>
 /// <param name="BonusPercent">Вечный бонус за звезду в процентах ко всему доходу.</param>
 public sealed record PrestigeRules(
-    long Threshold = 100_000,
+    long Threshold = 150_000,
     double Growth = 2,
     int Stars = 5,
     int StarsStep = 2,

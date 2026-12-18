@@ -1,5 +1,8 @@
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using ADHDWindows.Core.Data;
+using ADHDWindows.Core.Economy;
+using ADHDWindows.Core.Locks;
 
 namespace ADHDWindows.Modules.Locks;
 
@@ -52,8 +55,12 @@ public sealed record ProgramCatalog(
 {
     public const string DataKey = "locks/programs";
 
+    /// <summary>Разброс цен. Цены в записях каталога базовые, игрок видит цену из <see cref="Offer(ProgramEntry)"/>.</summary>
+    [JsonIgnore]
+    public PriceSpread Spread { get; init; } = PriceSpread.None;
+
     /// <summary>Без каталога неизвестно, что бесплатно, поэтому блокировать нельзя: модуль не запустится.</summary>
-    public static ProgramCatalog Load(GameData data)
+    public static ProgramCatalog Load(GameData data, PriceSpread? spread = null)
     {
         if (!data.TryGet<ProgramCatalog>(DataKey, out var catalog) || catalog is null)
         {
@@ -61,8 +68,15 @@ public sealed record ProgramCatalog(
         }
 
         catalog.Validate();
-        return catalog;
+        return catalog with { Spread = spread ?? PriceSpread.None };
     }
+
+    public LockOffer Offer(ProgramEntry program) => Offer($"program:{program.Id}", program.Name, program.Price);
+
+    /// <summary>Программа вне каталога.</summary>
+    public LockOffer DefaultOffer(string key, string name) => Offer(key, name, DefaultPrice);
+
+    private LockOffer Offer(string key, string name, long price) => new(key, name, Spread.Apply(key, price), LockKind.Program);
 
     public void Validate()
     {

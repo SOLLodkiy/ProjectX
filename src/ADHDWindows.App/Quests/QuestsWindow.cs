@@ -153,7 +153,7 @@ internal sealed class QuestRow : PixelFrame
         var header = new DockPanel { Margin = new Thickness(0, 0, 0, 2) };
         DockPanel.SetDock(_remaining, Dock.Right);
         header.Children.Add(_remaining);
-        header.Children.Add(new PixelText { Text = texts.Get($"quests.tier.{tier}"), Foreground = PixelAssets.Current.Brush("gold") });
+        header.Children.Add(new PixelText { Text = texts.Get($"quests.tier.{tier}"), FontRole = PixelFontRole.Title, VerticalAlignment = VerticalAlignment.Center, Foreground = PixelAssets.Current.Brush("gold") });
 
         _open = new PixelButton { Content = texts.Get("quests.open"), Focusable = false, Margin = new Thickness(3, 0, 3, 0), Visibility = Visibility.Collapsed };
         _open.Click += (_, _) => OpenLink(_quest?.Url);

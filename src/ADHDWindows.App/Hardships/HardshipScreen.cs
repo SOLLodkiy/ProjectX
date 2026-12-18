@@ -42,12 +42,12 @@ internal sealed class HardshipScreen : IDisposable
             events.Subscribe<HardshipSkipped>(skipped => Notify(
                 ToastKind.Info,
                 _texts.Get("hardships.skipped.title"),
-                _texts.Get("hardships.skipped.text", Title(skipped.Hardship), CoinFormat.Short(skipped.Price)),
+                _texts.Get("hardships.skipped.text", Title(skipped.Hardship), CoinFormat.Exact(skipped.Price)),
                 "coin")),
             events.Subscribe<HardshipSkipDenied>(denied => Notify(
                 ToastKind.Danger,
                 _texts.Get("hardships.skipDenied.title"),
-                _texts.Get("hardships.skipDenied.text", CoinFormat.Short(denied.Price), CoinFormat.Short(denied.Balance)),
+                _texts.Get("hardships.skipDenied.text", CoinFormat.Exact(denied.Price), CoinFormat.Exact(denied.Balance)),
                 "coin")),
             events.Subscribe<HardshipShielded>(shielded => Notify(
                 ToastKind.Reward,
@@ -136,7 +136,7 @@ internal sealed class HardshipScreen : IDisposable
 
         if (status.SkipPrice is { } price)
         {
-            var skip = new ToolStripMenuItem(_texts.Get("hardships.menu.skip", CoinFormat.Short(price))) { ShortcutKeyDisplayString = SkipHotkey };
+            var skip = new ToolStripMenuItem(_texts.Get("hardships.menu.skip", CoinFormat.Exact(price))) { ShortcutKeyDisplayString = SkipHotkey };
             skip.Click += (_, _) => Skip();
             menu.DropDownItems.Add(skip);
         }
@@ -181,7 +181,7 @@ internal sealed class HardshipScreen : IDisposable
     }
 
     private string SkipHint(long price) =>
-        price > 0 && SkipHotkey is { } hotkey ? " " + _texts.Get("hardships.warned.skip", hotkey, CoinFormat.Short(price)) : string.Empty;
+        price > 0 && SkipHotkey is { } hotkey ? " " + _texts.Get("hardships.warned.skip", hotkey, CoinFormat.Exact(price)) : string.Empty;
 
     private string Title(HardshipInfo info) => _texts.HardshipTitle(info);
 

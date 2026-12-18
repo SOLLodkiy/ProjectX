@@ -1,4 +1,6 @@
+using System.Text.Json.Serialization;
 using ADHDWindows.Core.Data;
+using ADHDWindows.Core.Economy;
 
 namespace ADHDWindows.Modules.Locks.Games;
 
@@ -25,9 +27,13 @@ public sealed record GameCatalog(
 {
     public const string DataKey = "locks/games";
 
+    /// <summary>Разброс цен. Цены в записях каталога базовые, игрок видит цену из <see cref="PriceOf"/>.</summary>
+    [JsonIgnore]
+    public PriceSpread Spread { get; init; } = PriceSpread.None;
+
     private const double BytesInGb = 1024d * 1024 * 1024;
 
-    public static GameCatalog Load(GameData data)
+    public static GameCatalog Load(GameData data, PriceSpread? spread = null)
     {
         if (!data.TryGet<GameCatalog>(DataKey, out var catalog) || catalog is null)
         {
@@ -35,7 +41,7 @@ public sealed record GameCatalog(
         }
 
         catalog.Validate();
-        return catalog;
+        return catalog with { Spread = spread ?? PriceSpread.None };
     }
 
     public void Validate()
@@ -70,20 +76,23 @@ public sealed record GameCatalog(
 
     public GameEntry? Find(InstalledGame game) => Games.FirstOrDefault(entry => entry.Match.Any(item => item.Matches(game)));
 
-    /// <summary>Цена по каталогу, иначе по размеру, иначе цена по умолчанию.</summary>
+    /// <summary>
+    /// Цена по каталогу, иначе по размеру, иначе цена по умолчанию. Сдвиг у игры из каталога берётся от кода записи,
+    /// а не лаунчера: одна игра стоит одинаково в Steam и GOG.
+    /// </summary>
     public long PriceOf(InstalledGame game, long? size)
     {
         if (Find(game) is { } entry)
         {
-            return entry.Price;
+            return Spread.Apply($"game:{entry.Id}", entry.Price);
         }
 
         if (size is not { } bytes)
         {
-            return DefaultPrice;
+            return Spread.Apply(game.Key, DefaultPrice);
         }
 
         var gb = bytes / BytesInGb;
-        return SizePrices.First(step => step.UpToGb is null || gb < step.UpToGb).Price;
+        return Spread.Apply(game.Key, SizePrices.First(step => step.UpToGb is null || gb < step.UpToGb).Price);
     }
 }

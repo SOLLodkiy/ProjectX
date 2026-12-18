@@ -49,9 +49,7 @@ public sealed class ProgramClassifier(
 
         if (catalog.Programs.FirstOrDefault(entry => Matches(entry.Match, file)) is { } program)
         {
-            return new ProgramVerdict(
-                new LockOffer($"program:{program.Id}", program.Name, program.Price, LockKind.Program),
-                "каталог");
+            return new ProgramVerdict(catalog.Offer(program), "каталог");
         }
 
         if (file.InWindowsFolder)
@@ -65,9 +63,7 @@ public sealed class ProgramClassifier(
             return Free("установщик");
         }
 
-        return new ProgramVerdict(
-            new LockOffer(file.IdentityKey, file.DisplayName, catalog.DefaultPrice, LockKind.Program),
-            "цена по умолчанию");
+        return new ProgramVerdict(catalog.DefaultOffer(file.IdentityKey, file.DisplayName), "цена по умолчанию");
     }
 
     private bool IsInstaller(ProgramFile file) =>

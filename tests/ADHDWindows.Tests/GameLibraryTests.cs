@@ -113,9 +113,9 @@ public sealed class GameLibraryTests(ITestOutputHelper output) : IDisposable
     }
 
     [Theory]
-    [InlineData(1, 1500)]
-    [InlineData(10, 2500)]
-    [InlineData(50, 4000)]
+    [InlineData(1, 3000)]
+    [InlineData(10, 5000)]
+    [InlineData(50, 8000)]
     public void Game_outside_the_catalog_is_priced_by_size(long size, long price)
     {
         var game = new InstalledGame("steam", "1", "Indie", @"D:\Games\Indie", size * Gb);
@@ -128,8 +128,8 @@ public sealed class GameLibraryTests(ITestOutputHelper output) : IDisposable
     {
         var catalog = Catalog();
 
-        Assert.Equal(6000, catalog.PriceOf(new InstalledGame("steam", "1091500", "x", @"D:\x", 1), 1));
-        Assert.Equal(6000, catalog.PriceOf(new InstalledGame("gog", "1423049311", "x", @"D:\x"), null));
+        Assert.Equal(12000, catalog.PriceOf(new InstalledGame("steam", "1091500", "x", @"D:\x", 1), 1));
+        Assert.Equal(12000, catalog.PriceOf(new InstalledGame("gog", "1423049311", "x", @"D:\x"), null));
     }
 
     [Fact]
@@ -142,8 +142,8 @@ public sealed class GameLibraryTests(ITestOutputHelper output) : IDisposable
         var lost = new InstalledGame("gog", "2", "Lost", _temp.Combine("Gog", "Lost"));
         var library = Library(new FakeGameSource("gog", [tiny, lost]));
 
-        Assert.Equal(1500, library.Offer(tiny).Price);
-        Assert.Equal(2500, library.Offer(lost).Price);
+        Assert.Equal(3000, library.Offer(tiny).Price);
+        Assert.Equal(5000, library.Offer(lost).Price);
     }
 
     [Fact]
@@ -157,7 +157,7 @@ public sealed class GameLibraryTests(ITestOutputHelper output) : IDisposable
         Assert.Null(library.Find(_temp.Combine("Game", "game.exe")));
 
         var offer = library.Offer(game);
-        Assert.Equal(new LockOffer("game:steam:570", "Dota 2", 5500, LockKind.Game), offer);
+        Assert.Equal(new LockOffer("game:steam:570", "Dota 2", 11000, LockKind.Game), offer);
     }
 
     [Fact]
@@ -262,7 +262,7 @@ public sealed class GameLibraryTests(ITestOutputHelper output) : IDisposable
         var claude = classifier.Classify(Exe(Path.Combine(Common, "dota 2 beta", "claude.exe"), "Anthropic, PBC", "Claude", "Claude"));
 
         Assert.Equal("program:steam", launcher.Offer?.Key);
-        Assert.Equal(new LockOffer("game:steam:570", "Dota 2", 5500, LockKind.Game), dota.Offer);
+        Assert.Equal(new LockOffer("game:steam:570", "Dota 2", 11000, LockKind.Game), dota.Offer);
         Assert.Equal("game:steam:570", helper.Offer?.Key);
         Assert.Null(uninstaller.Offer);
         Assert.Null(claude.Offer);
@@ -273,9 +273,9 @@ public sealed class GameLibraryTests(ITestOutputHelper output) : IDisposable
     {
         var catalog = Catalog();
 
-        Assert.Equal(2500, catalog.DefaultPrice);
-        Assert.All(catalog.Games, entry => Assert.InRange(entry.Price, 1500, 6000));
-        Assert.Equal(5500, catalog.Games.Single(entry => entry.Id == "dota2").Price);
+        Assert.Equal(5000, catalog.DefaultPrice);
+        Assert.All(catalog.Games, entry => Assert.InRange(entry.Price, 3000, 12000));
+        Assert.Equal(11000, catalog.Games.Single(entry => entry.Id == "dota2").Price);
         Assert.True(catalog.IsIgnored(new InstalledGame("steam", "228980", "", "")));
     }
 

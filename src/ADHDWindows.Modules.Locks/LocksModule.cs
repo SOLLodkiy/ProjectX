@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using ADHDWindows.Core.Economy;
 using ADHDWindows.Core.Locks;
 using ADHDWindows.Core.Media;
 using ADHDWindows.Core.Safety;
@@ -71,10 +72,11 @@ public sealed class LocksModule : IModule
 
         // Каталоги, покупки и распродажи нужны и без блокировки: событие «Распродажа» уценяет запись каталога.
         var disabled = context.DeveloperMode && onlyUnder is null;
+        var spread = PriceSpread.Load(context.Data, context.Log);
         try
         {
-            _programCatalog = ProgramCatalog.Load(context.Data);
-            _siteCatalog = SiteCatalog.Load(context.Data);
+            _programCatalog = ProgramCatalog.Load(context.Data, spread);
+            _siteCatalog = SiteCatalog.Load(context.Data, spread);
         }
         catch (InvalidDataException exception) when (disabled)
         {
@@ -114,7 +116,7 @@ public sealed class LocksModule : IModule
             context.Log.Info($"Блокировка ограничена папкой: {onlyUnder}");
         }
 
-        var gameCatalog = GameCatalog.Load(context.Data);
+        var gameCatalog = GameCatalog.Load(context.Data, spread);
         _games = new GameLibrary(GameSources(context), gameCatalog, context.Log, TimeProvider.System);
         var classifier = new ProgramClassifier(_programCatalog, OwnFiles(), onlyUnder, _games);
         var system = new WindowsProgramSystem();

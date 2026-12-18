@@ -25,7 +25,7 @@ internal sealed class DaySummaryWindow : PixelWindow
         var layout = new StackPanel { Width = ContentWidth };
         ProgressViews.Summary(_page, texts, summary);
         layout.Children.Add(_page);
-        Ok = new PixelButton { Content = texts.Get("progress.summary.ok"), Kind = PixelButtonKind.Primary, Margin = new Thickness(0, 5, 0, 0), Focusable = false };
+        Ok = new PixelButton { Content = texts.Get("progress.summary.ok"), Kind = PixelButtonKind.Primary, Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Right, Focusable = false };
         Ok.Click += (_, _) => Close();
         layout.Children.Add(Ok);
 

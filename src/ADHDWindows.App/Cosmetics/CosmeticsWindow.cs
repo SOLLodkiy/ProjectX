@@ -100,7 +100,7 @@ internal sealed class CosmeticsWindow : PixelWindow
 
     public void ShowBalance(long balance)
     {
-        _balance.Text = _texts.Get("shop.balance", CoinFormat.Short(balance));
+        _balance.Text = _texts.Get("shop.balance", CoinFormat.Exact(balance));
         foreach (var row in _rows.Values)
         {
             row.ShowBalance(balance);
@@ -363,7 +363,7 @@ internal sealed class CosmeticRow : PixelFrame
         {
             Button.Content = _texts.Get("cosmetics.buy");
             Button.Kind = PixelButtonKind.Primary;
-            _status.Text = _texts.Get("cosmetics.price", CoinFormat.Short(item.Price));
+            _status.Text = _texts.Get("cosmetics.price", CoinFormat.Exact(item.Price));
             _status.Foreground = PixelAssets.Current.Brush("gold");
         }
         else
@@ -475,7 +475,7 @@ internal sealed class PetPanel : PixelFrame
             : state.NextLevelFood is { } next ? _texts.Get("pet.food", state.Food, next - state.Food, state.GrowthHours.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture))
             : _texts.Get("pet.food.max");
         _food.Foreground = PixelAssets.Current.Brush("mist");
-        Feed.Content = _texts.Get("pet.feed", CoinFormat.Short(state.FeedPrice));
+        Feed.Content = _texts.Get("pet.feed", CoinFormat.Exact(state.FeedPrice));
         Feed.Visibility = state.Species is null ? Visibility.Collapsed : Visibility.Visible;
         _show.Content = _texts.Get(state.Enabled ? "cosmetics.on" : "cosmetics.off");
         _place.Content = _texts.Get(state.Place == PetPlace.Hud ? "pet.place.hud" : "pet.place.taskbar");

@@ -19,10 +19,10 @@
     {
       "id": "stars.clicks",
       "name": "Звёздный палец",
-      "description": "+2 монетки за каждый клик ЛКМ за уровень.",
+      "description": "+1 монетка за каждый клик ЛКМ за уровень.",
       "icon": "cursor",
       "effect": "income.bonus",
-      "params": { "source": "click", "amount": 2 },
+      "params": { "source": "click", "amount": 1 },
       "price": 2,
       "growth": 1.6,
       "maxLevel": 5

@@ -132,7 +132,7 @@ public sealed class GameLibrary(IReadOnlyList<IGameSource> sources, GameCatalog 
     public LockOffer Offer(InstalledGame game)
     {
         var entry = catalog.Find(game);
-        var price = entry is not null ? entry.Price : catalog.PriceOf(game, game.Size ?? SizeOf(game.Folder));
+        var price = catalog.PriceOf(game, entry is not null ? null : game.Size ?? SizeOf(game.Folder));
         return new LockOffer(game.Key, entry?.Name ?? game.Name, price, LockKind.Game);
     }
 

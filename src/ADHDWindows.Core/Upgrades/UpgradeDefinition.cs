@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using ADHDWindows.Core.Economy;
 
 namespace ADHDWindows.Core.Upgrades;
 
@@ -33,6 +34,9 @@ public sealed record UpgradeDefinition(
     /// <summary>В чём цена. Улучшения за звёзды престиж не сбрасывает.</summary>
     public UpgradeCurrency Currency { get; init; } = UpgradeCurrency.Coins;
 
+    /// <summary>Разброс цен за монетки. Сдвиг общий для всех уровней, поэтому цена растёт так же, как в данных.</summary>
+    public PriceSpread Spread { get; init; } = PriceSpread.None;
+
     /// <summary>Сколько всего стоят уровни с первого по <paramref name="level"/>.</summary>
     public long SpentAt(int level)
     {
@@ -62,7 +66,10 @@ public sealed record UpgradeDefinition(
                 }
             }
 
-            return (long)Math.Round(price, MidpointRounding.AwayFromZero);
+            var rounded = (long)Math.Round(price, MidpointRounding.AwayFromZero);
+
+            // Звёзд единицы: сдвиг либо ничего не изменит, либо удвоит цену.
+            return Currency == UpgradeCurrency.Coins ? Spread.Apply($"upgrade:{Id}", rounded) : rounded;
         }
         catch (OverflowException)
         {

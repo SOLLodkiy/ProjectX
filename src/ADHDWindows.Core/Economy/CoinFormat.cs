@@ -7,6 +7,8 @@ public static class CoinFormat
 {
     private const long ShortFrom = 10_000;
 
+    private static readonly NumberFormatInfo Thousands = new() { NumberGroupSeparator = "\u00A0" };
+
     private static readonly (long Unit, string Suffix)[] Units =
     [
         (1_000_000_000_000_000_000, "E"),
@@ -40,6 +42,13 @@ public static class CoinFormat
 
         return Plain(value);
     }
+
+    /// <summary>
+    /// Точная сумма: <c>10 898</c>, от 10 000 с пробелами между тысячами. Для цен и баланса рядом с ними:
+    /// по сокращённой записи не видно, хватает ли монеток.
+    /// </summary>
+    public static string Exact(long value) =>
+        value < ShortFrom ? Plain(value) : value.ToString("#,0", Thousands);
 
     /// <summary>Сумма начисления со знаком: <c>+1</c>.</summary>
     public static string Gain(long value) => "+" + Short(value);

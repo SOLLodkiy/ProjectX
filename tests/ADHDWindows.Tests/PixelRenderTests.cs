@@ -102,18 +102,21 @@ public class PixelRenderTests
         var store = new MemoryStore();
         var economy = new CoinEconomy(store, bus, TimeProvider.System);
         var shop = new UpgradeShop(UpgradeCatalog.Load(data, log), economy, bus, store, TimeProvider.System, log);
-        economy.Earn("developer", 190);
+        long Price(string id) => shop.Snapshot().SelectMany(branch => branch.Offers).Single(offer => offer.Upgrade.Id == id).NextPrice!.Value;
+        economy.Earn("developer", Price("clicks.left.plus"));
         shop.Buy("clicks.left.plus");
+        economy.Earn("developer", Price("clicks.right") - 1);
 
         var window = new ShopWindow(texts, _ => { });
         window.Update(shop.Snapshot(), economy.Balance);
 
-        // Второй уровень по карману, ПКМ открыт, но дорог, «Тяжёлая рука» закрыта требованием.
-        Assert.True(window.Rows["clicks.left.plus"].Buy.IsEnabled);
+        // До ПКМ не хватает одной монетки, «Тяжёлая рука» закрыта требованием.
+        Assert.False(window.Rows["clicks.left.plus"].Buy.IsEnabled);
         Assert.False(window.Rows["clicks.right"].Buy.IsEnabled);
         Assert.False(window.Rows["clicks.power"].Buy.IsEnabled);
-        economy.Earn("developer", 1000);
+        economy.Earn("developer", Price("clicks.left.plus"));
         window.ShowBalance(economy.Balance);
+        Assert.True(window.Rows["clicks.left.plus"].Buy.IsEnabled);
         Assert.True(window.Rows["clicks.right"].Buy.IsEnabled);
         Assert.False(window.Rows["clicks.power"].Buy.IsEnabled);
 
@@ -404,6 +407,36 @@ public class PixelRenderTests
     });
 
     [Fact]
+    public void Screens_over_other_programs_stay_on_the_pixel_grid() => WpfThread.Run(() =>
+    {
+        var log = new RecordingLog();
+        var data = new GameData(Path.Combine(RepositoryRoot.Find(), "data"), log);
+        data.Load();
+        var texts = new TextCatalog(data, "ru", log);
+        texts.Use("ru");
+
+        var locks = new ADHDWindows.App.Locks.LockScreenWindow(texts, _ => { });
+        locks.Update(
+            [
+                new("program:steam", "Steam", 3129, ADHDWindows.Core.Locks.LockKind.Program),
+                new("game:steam:1091500", "Cyberpunk 2077", 10898, ADHDWindows.Core.Locks.LockKind.Game),
+            ],
+            4210);
+        var extension = new ADHDWindows.App.Locks.ExtensionScreenWindow(texts, _ => { }, () => { });
+        extension.Update([new("yandex", "Яндекс Браузер", ADHDWindows.Core.Locks.ExtensionProblemKind.Missing)]);
+        var presence = new ADHDWindows.App.Time.PresenceWindow(texts, "video", () => { });
+        foreach (var (window, name) in new (PixelWindow, string)[] { (locks, "lock"), (extension, "extension"), (presence, "presence") })
+        {
+            var content = (UIElement)window.Content;
+            window.Content = null;
+            AssertCrisp(new PixelFrame { Sprite = "window", Padding = new Thickness(8), Child = content }, 1.5, 3, name);
+            window.Close();
+        }
+
+        Assert.Empty(log.Errors);
+    });
+
+    [Fact]
     public void Reset_button_waits_before_it_works() => WpfThread.Run(() =>
     {
         var data = new GameData(Path.Combine(RepositoryRoot.Find(), "data"), new RecordingLog());
@@ -517,7 +550,7 @@ public class PixelRenderTests
             Assert.Equal(["theme.space"], requested);
 
             // Купленная тема сразу перекрашивает интерфейс, скин монеток подменяет монетку.
-            economy.Earn("developer", 300);
+            economy.Earn("developer", 500);
             Assert.Null(wardrobe.Buy("theme.space"));
             Assert.Null(wardrobe.Buy("coin.ruby"));
             screen.Update(wardrobe.Snapshot());

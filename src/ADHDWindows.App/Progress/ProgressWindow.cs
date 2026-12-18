@@ -86,9 +86,7 @@ internal sealed class ProgressWindow : PixelWindow
         BuildAchievements(snapshot);
         BuildDay(snapshot);
         Notifications.Content = _texts.Get(snapshot.Notifications ? "progress.notifications.on" : "progress.notifications.off");
-        Notifications.Kind = snapshot.Notifications ? PixelButtonKind.Primary : PixelButtonKind.Normal;
         DaySummary.Content = _texts.Get(snapshot.ShowDaySummary ? "progress.daySummary.on" : "progress.daySummary.off");
-        DaySummary.Kind = snapshot.ShowDaySummary ? PixelButtonKind.Primary : PixelButtonKind.Normal;
     }
 
     public void Celebrate() => PixelAnimations.Flash(_tabs);

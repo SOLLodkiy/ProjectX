@@ -151,7 +151,11 @@ public sealed class WheelEvent : DialogEvent
             return;
         }
 
-        _settings = loaded with { Segments = segments };
+        _settings = loaded with
+        {
+            Segments = segments,
+            Price = PriceSpread.Load(Context.Data, Context.Log).Apply("event:wheel", loaded.Price),
+        };
     }
 
     protected override EventDialog? Open(string? variant)
@@ -195,7 +199,7 @@ public sealed class WheelEvent : DialogEvent
         }
         else if (!Context.Economy.TrySpend(_settings.Price, "event:wheel"))
         {
-            _lastText = Text("events.wheel.poor", CoinFormat.Short(_settings.Price));
+            _lastText = Text("events.wheel.poor", CoinFormat.Exact(_settings.Price));
             Show(Build(null));
             return;
         }
@@ -404,6 +408,7 @@ public sealed class MerchantEvent : DialogEvent
     protected override void OnStart()
     {
         var loaded = EventData.Load(Context.Data, "events/merchant", null, new MerchantSettings([]), Context.Log);
+        var spread = PriceSpread.Load(Context.Data, Context.Log);
         var offers = (loaded.Offers ?? []).Where(offer =>
         {
             var valid = !string.IsNullOrEmpty(offer.Id) && offer.Price > 0 && offer.Kind switch
@@ -418,7 +423,7 @@ public sealed class MerchantEvent : DialogEvent
             }
 
             return valid;
-        }).ToList();
+        }).Select(offer => offer with { Price = spread.Apply($"event:merchant:{offer.Id}", offer.Price) }).ToList();
         _settings = loaded with { Offers = offers, Count = Math.Max(1, loaded.Count) };
     }
 

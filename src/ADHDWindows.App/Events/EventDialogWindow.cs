@@ -140,7 +140,7 @@ internal sealed class EventDialogWindow : PixelWindow
         _buttons.Children.Clear();
         foreach (var choice in dialog.Choices)
         {
-            var text = choice.Price > 0 ? _texts.Get("events.dialog.price", choice.Text, CoinFormat.Short(choice.Price)) : choice.Text;
+            var text = choice.Price > 0 ? _texts.Get("events.dialog.price", choice.Text, CoinFormat.Exact(choice.Price)) : choice.Text;
             var button = new PixelButton
             {
                 Content = text,

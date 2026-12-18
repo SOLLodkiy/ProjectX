@@ -36,6 +36,8 @@ dotnet run --project tools/ADHDWindows.AssetTool -- sprites assets
 | `fonts/body.json` | Galmuri9, <https://github.com/quiple/galmuri> | `font Galmuri9.ttf 10 body assets/fonts/body.json` |
 | `fonts/title.json` | Press Start 2P, <https://github.com/google/fonts/tree/main/ofl/pressstart2p> | `font PressStart2P-Regular.ttf 8 title assets/fonts/title.json` |
 
+Буква «Й» в `fonts/title.json` исправлена вручную: в исходном шрифте при размере 8 она почти не отличается от строчной. После повторного импорта правку нужно повторить.
+
 Команды выполняются через `dotnet run --project tools/ADHDWindows.AssetTool -- <команда>`. Название Press Start 2P зарезервировано лицензией, поэтому изменённая версия называется `title`.
 
 ## Звуки

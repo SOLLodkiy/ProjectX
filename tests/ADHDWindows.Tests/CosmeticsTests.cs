@@ -474,7 +474,7 @@ public sealed class PetTests : IDisposable
         host.Bus.Subscribe<PetChanged>(change => state = change.State);
         try
         {
-            var price = PetRules.Default.FeedPrice;
+            var price = new PriceSpread(15).Apply("pet:feed", PetRules.Default.FeedPrice);
             host.Economy.Earn("developer", price * 3);
 
             for (var i = 0; i < 4; i++)

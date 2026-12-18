@@ -160,8 +160,8 @@ public sealed class SaleBook(IKeyValueStore saves, TimeProvider clock)
             var now = clock.GetUtcNow();
             Expire(now);
             var candidates = programs.Programs
-                .Select(program => new LockOffer($"program:{program.Id}", program.Name, program.Price, LockKind.Program))
-                .Concat(sites.Sites.Select(site => new LockOffer(SiteClassifier.KeyPrefix + site.Domain, site.Name, site.Price, LockKind.Site)))
+                .Select(programs.Offer)
+                .Concat(sites.Sites.Select(sites.Offer))
                 .Where(offer => !unlocked(offer.Key) && !_sales.ContainsKey(offer.Key))
                 .ToList();
             if (candidates.Count == 0)

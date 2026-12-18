@@ -275,20 +275,20 @@ public sealed class ProgramLockTests : IDisposable
         StartGame(throughLauncher: false);
 
         WaitUntilFrozen();
-        WaitForLog($"Заблокировано: {GameName}, цена 1500");
-        WaitForLog($"Новая игра: {GameName} (steam), цена 1500");
+        WaitForLog($"Заблокировано: {GameName}, цена {GamePrice}");
+        WaitForLog($"Новая игра: {GameName} (steam), цена {GamePrice}");
     }
 
     [Fact]
     public void Game_started_through_a_launcher_is_locked_and_bought_separately()
     {
         DeployGame();
-        var app = StartApp(balance: 2000);
+        var app = StartApp(balance: 4000);
         WaitForLog("Найдено игр:");
 
         StartGame(throughLauncher: true);
         var frozen = WaitUntilFrozen();
-        WaitForLog($"Заблокировано: {GameName}, цена 1500");
+        WaitForLog($"Заблокировано: {GameName}, цена {GamePrice}");
 
         Invoke(WaitForBuyButton(app));
         WaitUntil(() => ReadBeat() > frozen, "разморозка после покупки");
@@ -297,11 +297,14 @@ public sealed class ProgramLockTests : IDisposable
         var unlocked = ReadSave().Get<Dictionary<string, UnlockRecord>>($"modules/locks/{UnlockLedger.SaveKey}")!;
         var record = unlocked[$"game:steam:{GameId}"];
         Assert.Equal(Core.Locks.LockKind.Game, record.Kind);
-        Assert.Equal(1500, record.Price);
+        Assert.Equal(GamePrice, record.Price);
     }
 
     private const string GameId = "4242";
     private const string GameName = "Fake Game";
+
+    /// <summary>Игра вне каталога меньше 2 ГБ: 3000 с разбросом.</summary>
+    private static readonly long GamePrice = new PriceSpread(15).Apply($"game:steam:{GameId}", 3000);
 
     private string SteamFolder => Path.Combine(Scope, "steam");
 

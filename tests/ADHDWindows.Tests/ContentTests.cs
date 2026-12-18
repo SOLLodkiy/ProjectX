@@ -179,7 +179,7 @@ public sealed partial class ContentTests
         AssertUnique("программы", programs.Programs.Select(program => program.Id));
         AssertUnique("условия программ", programs.Programs.SelectMany(program => program.Match).Select(match => match.ToString()));
         Assert.All(programs.Programs, program => Assert.InRange(program.Price, 25, 3500));
-        Assert.All(GameCatalog.Load(_data).Games, game => Assert.InRange(game.Price, 1500, 6000));
+        Assert.All(GameCatalog.Load(_data).Games, game => Assert.InRange(game.Price, 3000, 12000));
 
         // Claude бесплатен всегда, и ни одна цена не касается его адресов.
         Assert.Contains("claude.ai", sites.Free);

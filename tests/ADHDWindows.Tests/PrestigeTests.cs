@@ -25,17 +25,17 @@ public sealed class PrestigeRulesTests
     [Fact]
     public void Threshold_grows_with_every_prestige()
     {
-        Assert.Equal([100_000L, 200_000, 400_000], Enumerable.Range(0, 3).Select(Rules.ThresholdAt));
+        Assert.Equal([150_000L, 300_000, 600_000], Enumerable.Range(0, 3).Select(Rules.ThresholdAt));
         Assert.Equal(long.MaxValue, Rules.ThresholdAt(5000));
     }
 
     [Theory]
     [InlineData(0, 0, 0)]
-    [InlineData(0, 99_999, 0)]
-    [InlineData(0, 100_000, 5)]
-    [InlineData(0, 400_000, 10)]
-    [InlineData(1, 199_999, 0)]
-    [InlineData(1, 200_000, 7)]
+    [InlineData(0, 149_999, 0)]
+    [InlineData(0, 150_000, 5)]
+    [InlineData(0, 600_000, 10)]
+    [InlineData(1, 299_999, 0)]
+    [InlineData(1, 300_000, 7)]
     public void Stars_start_at_the_threshold_and_grow_above_it(int count, long earned, long stars) =>
         Assert.Equal(stars, Rules.StarsFor(count, earned));
 
@@ -176,7 +176,7 @@ public sealed class PrestigeHostTests : IDisposable
     private static void Play(GameHost host)
     {
         host.Saves.Set("modules/locks/unlocked", "site:youtube.com");
-        host.Economy.Earn("click", 150_000);
+        host.Economy.Earn("click", 225_000);
         host.Events.Publish(new UpgradePurchaseRequested("clicks.left.plus"));
     }
 
@@ -237,7 +237,7 @@ public sealed class PrestigeHostTests : IDisposable
             Assert.True(after.Level < before.Level);
             Assert.True(after.UnlockedCount >= before.UnlockedCount);
             Assert.Equal(before.Streak, after.Streak);
-            Assert.Equal(200_000, Status(host).Threshold);
+            Assert.Equal(300_000, Status(host).Threshold);
             Assert.Equal(130m, host.Economy.Preview("click", 100));
 
             host.Events.Publish(new UpgradePurchaseRequested("stars.start"));
@@ -250,7 +250,7 @@ public sealed class PrestigeHostTests : IDisposable
         Assert.Equal(1, Levels(second)["stars.start"]);
         var start = -1L;
         second.Events.Subscribe<CycleReset>(_ => start = second.Economy.Balance);
-        second.Economy.Earn("click", 200_000);
+        second.Economy.Earn("click", 300_000);
 
         second.Events.Publish(new PrestigeRequested());
 

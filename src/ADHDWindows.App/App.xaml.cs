@@ -33,7 +33,7 @@ public partial class App : Application
     private const int DeveloperGrant = 1000;
 
     /// <summary>Столько стоит первый престиж: иначе его пришлось бы ждать несколько дней.</summary>
-    private const int DeveloperCycleGrant = 100_000;
+    private const int DeveloperCycleGrant = 150_000;
     private const string ManualProbeToken = "tray";
 
     /// <summary>Настройка: сочетание клавиш окна «Логи».</summary>

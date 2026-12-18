@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using ADHDWindows.Core.Data;
+using ADHDWindows.Core.Economy;
 using ADHDWindows.Core.Logging;
 
 namespace ADHDWindows.Core.Upgrades;
@@ -25,10 +26,10 @@ public static partial class UpgradeCatalog
             }
         }
 
-        return Build(files, log);
+        return Build(files, log, PriceSpread.Load(data, log));
     }
 
-    internal static IReadOnlyList<UpgradeBranch> Build(IReadOnlyList<(string Key, BranchFile File)> files, ILog log)
+    internal static IReadOnlyList<UpgradeBranch> Build(IReadOnlyList<(string Key, BranchFile File)> files, ILog log, PriceSpread? spread = null)
     {
         var branches = new List<(string Id, string Name, string Icon, int Order)>();
         var upgrades = new Dictionary<string, UpgradeDefinition>(StringComparer.Ordinal);
@@ -84,7 +85,10 @@ public static partial class UpgradeCatalog
                 branch.Name,
                 branch.Icon,
                 branch.Order,
-                order.Where(upgrades.ContainsKey).Select(id => upgrades[id]).Where(upgrade => upgrade.Branch == branch.Id).ToList()))
+                order.Where(upgrades.ContainsKey)
+                    .Select(id => upgrades[id] with { Spread = spread ?? PriceSpread.None })
+                    .Where(upgrade => upgrade.Branch == branch.Id)
+                    .ToList()))
             .ToList();
     }
 

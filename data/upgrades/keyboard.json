@@ -19,9 +19,9 @@
       "icon": "keyboard",
       "effect": "income.bonus",
       "params": { "source": "typing", "amount": 1 },
-      "price": 200,
-      "growth": 1.8,
-      "maxLevel": 5,
+      "price": 500,
+      "growth": 3,
+      "maxLevel": 4,
       "requires": { "keyboard.typing": 1 }
     },
     {
@@ -39,11 +39,11 @@
     {
       "id": "keyboard.power",
       "name": "Роман в трёх томах",
-      "description": "+25% к монеткам за набор текста за уровень.",
+      "description": "+15% к монеткам за набор текста за уровень.",
       "icon": "book",
       "effect": "income.multiplier",
-      "params": { "source": "typing", "percent": 25 },
-      "price": 900,
+      "params": { "source": "typing", "percent": 15 },
+      "price": 1200,
       "growth": 2,
       "maxLevel": 4,
       "requires": { "keyboard.plus": 3 }

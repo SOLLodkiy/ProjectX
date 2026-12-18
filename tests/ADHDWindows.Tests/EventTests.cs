@@ -673,20 +673,21 @@ public sealed class EventModuleTests : IDisposable
         Assert.NotNull(spun.WheelResult);
         Assert.Equal(1, spun.Spin);
         Assert.False(wheel.FreeSpinAvailable);
-        Assert.Equal(100, Assert.Single(spun.Choices).Price);
+        var price = new PriceSpread(15).Apply("event:wheel", 100);
+        Assert.Equal(price, Assert.Single(spun.Choices).Price);
 
         // Второй спин стоит монеток: без них колесо не крутится.
-        if (harness.Economy.Balance < 100)
+        if (harness.Economy.Balance < price)
         {
             harness.Bus.Publish(new EventDialogChosen(dialog.Id, "spin"));
             Assert.Equal(1, harness.Seen<EventDialogShown>().Last().Dialog.Spin);
-            Assert.Contains("100", harness.Seen<EventDialogShown>().Last().Dialog.Text);
-            harness.Economy.Earn("developer", 100);
+            Assert.Contains(CoinFormat.Exact(price), harness.Seen<EventDialogShown>().Last().Dialog.Text);
+            harness.Economy.Earn("developer", price);
         }
 
         harness.Bus.Publish(new EventDialogChosen(dialog.Id, "spin"));
         Assert.Equal(2, harness.Seen<EventDialogShown>().Last().Dialog.Spin);
-        Assert.Contains(harness.Seen<CoinsSpent>(), spent => spent.Amount == 100);
+        Assert.Contains(harness.Seen<CoinsSpent>(), spent => spent.Amount == price);
 
         harness.Bus.Publish(new EventDialogChosen(dialog.Id, EventDialogChosen.CloseChoice));
         WaitUntil(() => harness.Ended("wheel") is not null, "колесо закрыто");
@@ -698,7 +699,7 @@ public sealed class EventModuleTests : IDisposable
         Assert.Null(harness.Started("wheel"));
         harness.Bus.Publish(new RandomEventOpenRequested("wheel"));
         Assert.NotNull(harness.Started("wheel"));
-        Assert.Equal(100, Assert.Single(harness.Seen<EventDialogShown>().Last().Dialog.Choices).Price);
+        Assert.Equal(price, Assert.Single(harness.Seen<EventDialogShown>().Last().Dialog.Choices).Price);
         harness.Scheduler.Cancel();
 
         // Назавтра снова бесплатно.
