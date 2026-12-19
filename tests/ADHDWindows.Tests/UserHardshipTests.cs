@@ -358,8 +358,8 @@ public sealed class UserHardshipPartsTests
         Assert.True(rock.Velocity.Y > first, "падает с ускорением");
         Assert.Null(rock.Push(new Vec(800, 0), settings));
 
-        var small = new Boulder(new Vec(500, 500), 30, 0);
-        var big = new Boulder(new Vec(500, 500), 80, 0);
+        var small = new Boulder(new Vec(500, 500), 60, 0);
+        var big = new Boulder(new Vec(500, 500), 150, 0);
         for (var i = 0; i < 20; i++)
         {
             small.Step(Frame, settings);

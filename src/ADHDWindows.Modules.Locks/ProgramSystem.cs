@@ -11,6 +11,9 @@ public interface IProgramSystem
 
     IReadOnlyList<ProcessStamp> Processes();
 
+    /// <summary>Только номера процессов: для частых проверок.</summary>
+    IReadOnlyList<int> ProcessIds() => [.. Processes().Select(process => process.Id)];
+
     ProcessStamp? Stamp(int processId);
 
     ProgramFile? ReadFile(ProcessStamp process);
@@ -43,6 +46,8 @@ public sealed class WindowsProgramSystem : IProgramSystem
     public WindowInfo? Describe(IntPtr window) => WindowControl.Describe(window);
 
     public IReadOnlyList<ProcessStamp> Processes() => ProcessControl.All();
+
+    public IReadOnlyList<int> ProcessIds() => ProcessControl.Ids();
 
     public ProcessStamp? Stamp(int processId) => ProcessControl.Stamp(processId);
 

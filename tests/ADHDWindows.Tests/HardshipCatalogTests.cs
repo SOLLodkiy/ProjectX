@@ -229,7 +229,7 @@ public sealed class HardshipPartsTests
             rain.Step(1 / 60.0, output);
         }
 
-        Assert.Equal(rain.Count, output.Count);
+        Assert.True(output.Count >= rain.Count, "каждая капля видна, у упавших есть брызги");
         Assert.All(output, drop => Assert.InRange(drop.Top, large.Top - 100, large.Bottom));
     }
 

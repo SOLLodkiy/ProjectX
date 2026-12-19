@@ -2,7 +2,7 @@
   // Защита от усложнений. Формат записей описан в clicks.json.
   // Эффекты: hardships.warning (предупреждение раньше на seconds секунд за уровень), hardships.duration (короче на percent процентов, не больше 50),
   // hardships.shield (отменяет одно усложнение раз в hours часов, делённых на уровень).
-  "branch": { "id": "hardships", "name": "Усложнения", "icon": "warning", "order": 6 },
+  "branch": { "id": "hardships", "name": "Усложнения", "icon": "warning", "group": "Игра", "order": 7 },
   "upgrades": [
     {
       "id": "hardships.warning",

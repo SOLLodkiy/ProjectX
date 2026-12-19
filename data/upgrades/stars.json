@@ -3,7 +3,7 @@
   // Требовать здесь можно только улучшения этой же ветки. Формат записей описан в clicks.json.
   // Эффекты: prestige.start (новый круг начинается с amount монеток за уровень),
   // prestige.bonus (каждая звезда даёт ещё percent процентов за уровень). Остальные эффекты общие с другими ветками.
-  "branch": { "id": "stars", "name": "Звёзды", "icon": "star", "order": 9, "currency": "stars" },
+  "branch": { "id": "stars", "name": "Звёзды", "icon": "star", "group": "Престиж", "order": 9, "currency": "stars" },
   "upgrades": [
     {
       "id": "stars.start",

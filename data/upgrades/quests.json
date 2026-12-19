@@ -2,7 +2,7 @@
   // Улучшения заданий. Формат записей описан в clicks.json.
   // Эффекты: quests.slots (ещё одно задание сложности tier за уровень), quests.speed (задания сменяются на percent процентов быстрее, не больше 50),
   // quests.reroll (count бесплатных смен задания в день за уровень).
-  "branch": { "id": "quests", "name": "Задания", "icon": "quest", "order": 5 },
+  "branch": { "id": "quests", "name": "Задания", "icon": "quest", "group": "Игра", "order": 5 },
   "upgrades": [
     {
       "id": "quests.reward",

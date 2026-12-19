@@ -22,6 +22,7 @@ internal sealed class LockScreen : IDisposable
     private readonly List<IDisposable> _subscriptions;
     private IReadOnlyList<LockOffer> _offers = [];
     private LockScreenWindow? _window;
+    private string? _asked;
 
     public LockScreen(IEventBus events, IEconomy economy, TextCatalog texts, Func<bool> designReady, Dispatcher dispatcher)
     {
@@ -33,7 +34,7 @@ internal sealed class LockScreen : IDisposable
         _subscriptions =
         [
             events.Subscribe<LockOffersChanged>(change => OnUi(() => Update(change.Offers))),
-            events.Subscribe<LockScreenRequested>(_ => OnUi(Open)),
+            events.Subscribe<LockScreenRequested>(request => OnUi(() => Ask(request.Key))),
             events.Subscribe<UnlockDenied>(_ => OnUi(() => _window?.Refuse())),
             events.Subscribe<ItemUnlocked>(unlocked => OnUi(() => Celebrate(unlocked.Offer))),
             events.Subscribe<CoinsEarned>(_ => OnUi(RefreshBalance)),
@@ -44,6 +45,19 @@ internal sealed class LockScreen : IDisposable
     }
 
     public bool HasOffers => _offers.Count > 0;
+
+    /// <summary>Пункт меню: если покупать пока нечего, объясняет, откуда берётся этот список.</summary>
+    public void OpenFromMenu()
+    {
+        if (_designReady() && _offers.Count == 0)
+        {
+            ToastManager.Show(ToastKind.Info, _texts.Get("lock.none.title"), _texts.Get("lock.none.text"), "unlock");
+            return;
+        }
+
+        _asked = null;
+        Open();
+    }
 
     public void Open()
     {
@@ -56,8 +70,13 @@ internal sealed class LockScreen : IDisposable
         {
             _window = new LockScreenWindow(_texts, key => _events.Publish(new UnlockRequested(key)));
             _window.Closed += (_, _) => _window = null;
-            _window.Update(_offers, _economy.Balance);
+            _window.Update(Ordered(), _economy.Balance);
             _window.Show();
+        }
+        else
+        {
+            _window.Update(Ordered(), _economy.Balance);
+            _window.Raise();
         }
     }
 
@@ -66,6 +85,16 @@ internal sealed class LockScreen : IDisposable
         _subscriptions.ForEach(subscription => subscription.Dispose());
         _window?.Close();
     }
+
+    /// <summary>Игрок попытался открыть программу: она встаёт в списке первой.</summary>
+    private void Ask(string key)
+    {
+        _asked = key;
+        Open();
+        _window?.Highlight(key);
+    }
+
+    private IReadOnlyList<LockOffer> Ordered() => [.. _offers.OrderByDescending(offer => offer.Key == _asked)];
 
     private void OnUi(Action action) => _dispatcher.BeginInvoke(action);
 
@@ -78,7 +107,7 @@ internal sealed class LockScreen : IDisposable
         }
         else
         {
-            _window?.Update(offers, _economy.Balance);
+            _window?.Update(Ordered(), _economy.Balance);
         }
     }
 

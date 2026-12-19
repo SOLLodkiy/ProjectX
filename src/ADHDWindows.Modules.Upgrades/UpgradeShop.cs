@@ -222,6 +222,7 @@ public sealed class UpgradeShop
             {
                 var level = Level(upgrade.Id);
                 return new UpgradeOffer(upgrade, level, level >= upgrade.MaxLevel ? null : upgrade.PriceAt(level), Missing(upgrade));
-            }).ToList()))
+            }).ToList(),
+            branch.Group))
         .ToList();
 }

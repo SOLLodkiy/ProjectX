@@ -31,6 +31,11 @@ public sealed class LockEngine(
     // Процессы, которые до покупки сворачиваются, но не замораживаются.
     private readonly HashSet<ProcessStamp> _running = [];
 
+    private HashSet<int>? _seen;
+
+    /// <summary>Есть ли что-то заблокированное прямо сейчас.</summary>
+    public bool HasLocks => _groups.Count > 0;
+
     /// <summary>Осматривает все окна. Первый вызов блокирует уже открытые платные программы.</summary>
     public void Scan(CancellationToken token = default)
     {
@@ -44,6 +49,43 @@ public sealed class LockEngine(
         if (_verdicts.Count > VerdictCacheLimit)
         {
             _verdicts.Clear();
+        }
+    }
+
+    /// <summary>
+    /// Замечает повторный запуск замороженной программы. Новый процесс Telegram и похожих программ передаёт просьбу
+    /// уже открытому, а тот заморожен: окна не будет, и без этой проверки запуск выглядел бы как «ничего не произошло».
+    /// </summary>
+    public void WatchLaunches()
+    {
+        if (_groups.Count == 0)
+        {
+            _seen = null;
+            return;
+        }
+
+        var ids = system.ProcessIds().ToHashSet();
+        var fresh = _seen is null ? [] : ids.Except(_seen).ToList();
+        _seen = ids;
+        foreach (var id in fresh)
+        {
+            if (system.Stamp(id) is not { } process
+                || Classify(process).Offer is not { } offer
+                || _groups.Find(group => group.Offer.Key == offer.Key) is not { } owner
+                || owner.Processes.Contains(process)
+                || owner.Processes.Any(_running.Contains))
+            {
+                // Игра с античитом работает и сама запускает процессы: это не новый запуск.
+                continue;
+            }
+
+            // Запущенный процесс ждёт вместе со всей программой и после покупки сам откроет окно.
+            if (Freeze(owner))
+            {
+                PublishOffers();
+            }
+
+            events.Publish(new LockScreenRequested(offer.Key));
         }
     }
 

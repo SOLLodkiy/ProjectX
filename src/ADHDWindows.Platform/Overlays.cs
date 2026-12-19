@@ -676,17 +676,30 @@ public sealed class RegionOverlay : OverlayWindow
 
     private static void Combine(IntPtr region, IReadOnlyCollection<ScreenRect> rects, int mode, ScreenRect area)
     {
+        var parts = new List<IntPtr>(rects.Count);
         foreach (var rect in rects)
         {
-            if (rect.Width <= 0 || rect.Height <= 0)
+            if (rect.Width > 0 && rect.Height > 0)
             {
-                continue;
+                parts.Add(CreateRectRgn(rect.Left - area.Left, rect.Top - area.Top, rect.Right - area.Left, rect.Bottom - area.Top));
             }
-
-            var part = CreateRectRgn(rect.Left - area.Left, rect.Top - area.Top, rect.Right - area.Left, rect.Bottom - area.Top);
-            CombineRgn(region, region, part, mode);
-            DeleteObject(part);
         }
+
+        // Попарно, а не по одному к общей форме: сотни капель иначе каждый раз перебирали бы всю форму заново.
+        for (var step = 1; step < parts.Count; step *= 2)
+        {
+            for (var i = 0; i + step < parts.Count; i += step * 2)
+            {
+                CombineRgn(parts[i], parts[i], parts[i + step], RegionOr);
+            }
+        }
+
+        if (parts.Count > 0)
+        {
+            CombineRgn(region, region, parts[0], mode);
+        }
+
+        parts.ForEach(part => DeleteObject(part));
     }
 
     [DllImport("user32.dll")]

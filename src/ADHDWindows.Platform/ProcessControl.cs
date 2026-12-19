@@ -41,6 +41,27 @@ public static class ProcessControl
         return stamps;
     }
 
+    /// <summary>Номера всех процессов. Во много раз быстрее <see cref="All"/>, поэтому годится для частых проверок.</summary>
+    public static IReadOnlyList<int> Ids()
+    {
+        var ids = new int[1024];
+        while (true)
+        {
+            if (!K32EnumProcesses(ids, ids.Length * sizeof(int), out var bytes))
+            {
+                return [];
+            }
+
+            var count = bytes / sizeof(int);
+            if (count < ids.Length)
+            {
+                return ids[..count];
+            }
+
+            ids = new int[ids.Length * 2];
+        }
+    }
+
     public static bool IsAlive(ProcessStamp stamp)
     {
         using var handle = Open(stamp, QueryLimited);
@@ -144,6 +165,10 @@ public static class ProcessControl
         handle.Dispose();
         return null;
     }
+
+    [DllImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool K32EnumProcesses([Out] int[] ids, int size, out int written);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern SafeProcessHandle OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, int processId);

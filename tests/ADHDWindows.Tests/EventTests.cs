@@ -559,8 +559,8 @@ public sealed class EventModuleTests : IDisposable
 
         var ended = harness.Ended("goldenCoin")!;
         Assert.Equal(RandomEventEndReason.Completed, ended.Reason);
-        Assert.Equal(150, ended.Reward);
-        Assert.Equal(150, harness.Economy.Balance);
+        Assert.Equal(120, ended.Reward);
+        Assert.Equal(120, harness.Economy.Balance);
         Assert.Equal(0, coin.OverlayWindows);
         Assert.Contains(harness.Seen<StatCounted>(), stat => stat.Key == "events.goldenCoin");
     }
@@ -585,7 +585,7 @@ public sealed class EventModuleTests : IDisposable
             : new Core.Display.ScreenPoint(-10000, -10000);
         WaitUntil(() => rain.Caught >= 3, "три монетки");
         harness.Scheduler.Cancel();
-        Assert.True(harness.Economy.Balance >= 15);
+        Assert.True(harness.Economy.Balance >= 12);
         Assert.Equal(0, rain.OverlayWindows);
 
         var balance = harness.Economy.Balance;

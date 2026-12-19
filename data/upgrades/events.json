@@ -2,7 +2,7 @@
   // Улучшения случайных событий. Формат записей описан в clicks.json.
   // Эффекты: events.speed (между событиями на percent процентов меньше времени, не больше 50), events.weight (события event выпадают чаще на percent процентов),
   // events.magnet (радиус ловли монеток больше на percent процентов), chests.luck (редкие и легендарные сундуки чаще на percent процентов).
-  "branch": { "id": "events", "name": "События", "icon": "clover", "order": 8 },
+  "branch": { "id": "events", "name": "События", "icon": "clover", "group": "Игра", "order": 6 },
   "upgrades": [
     {
       "id": "events.speed",

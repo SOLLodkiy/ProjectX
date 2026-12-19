@@ -62,6 +62,34 @@ public sealed class LockEngineTests : IDisposable
     }
 
     [Fact]
+    public void Launching_a_frozen_program_again_offers_to_buy_it_even_without_a_window()
+    {
+        // Telegram: второй процесс просит первый открыть окно, а тот заморожен.
+        _system.AddWindow(1, Tool);
+        _engine.Scan();
+        _engine.WatchLaunches();
+        _events.Clear();
+        _engine.WatchLaunches();
+        Assert.Empty(_events);
+
+        var second = new ProcessStamp(12, 5);
+        _system.AddProcess(second, ToolFile());
+        _system.AddProcess(new ProcessStamp(21, 5), _system.ReadFile(Free)!);
+        _engine.WatchLaunches();
+        _engine.WatchLaunches();
+
+        Assert.Equal(Key, Assert.Single(_events.OfType<LockScreenRequested>()).Key);
+        Assert.Contains("freeze 12", _system.Calls);
+
+        // После покупки оживают оба: второй передаст первому просьбу открыть окно.
+        _economy.Earn("developer", Price);
+        _engine.Unlock(Key);
+        Assert.Contains("thaw 10", _system.Calls);
+        Assert.Contains("thaw 12", _system.Calls);
+        Assert.False(_engine.HasLocks);
+    }
+
+    [Fact]
     public void Journal_record_holds_every_process_and_window_once()
     {
         _system.AddWindow(1, Tool);

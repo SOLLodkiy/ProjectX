@@ -453,7 +453,11 @@ public sealed class HudWindow : Window, IDisposable
         if (_grab is { } grab)
         {
             var cursor = Desktop.CursorPosition();
-            PlaceAt(new ScreenPoint(cursor.X - grab.X, cursor.Y - grab.Y));
+
+            // Монитор выбирает курсор: полоска меняет размер вместе с масштабом и иначе прыгала бы на границе.
+            var screens = _screens();
+            var under = screens.Where(screen => screen.Bounds.Contains(cursor)).ToList();
+            PlaceAt(new ScreenPoint(cursor.X - grab.X, cursor.Y - grab.Y), under.Count > 0 ? under : screens);
         }
     }
 

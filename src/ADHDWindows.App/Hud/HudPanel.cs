@@ -44,11 +44,11 @@ public sealed class HudPanel : PixelFrame
 
         var buttons = new UniformGrid { Columns = 2, Margin = new Thickness(-1, 0, -1, -1) };
         Shop = AddButton(buttons, "shop", "hud.shop");
-        Logs = AddButton(buttons, "chart", "hud.logs");
         Quests = AddButton(buttons, "quest", "hud.quests");
-        Progress = AddButton(buttons, "crown", "hud.progress");
         Bets = AddButton(buttons, "dice", "hud.bets");
         Cards = AddButton(buttons, "book", "hud.cards");
+        Progress = AddButton(buttons, "crown", "hud.progress");
+        Logs = AddButton(buttons, "chart", "hud.logs");
         rows.Children.Add(buttons);
         Child = rows;
     }

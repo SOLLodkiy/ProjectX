@@ -49,11 +49,11 @@ public sealed record HardshipRules(
     public const string DataKey = "hardships/rules";
 
     public static HardshipRules Default { get; } = new(
-        IntervalMinutes: 20,
-        SpreadMinutes: 5,
+        IntervalMinutes: 12,
+        SpreadMinutes: 4,
         WarningSeconds: 10,
-        PostponeMinutes: 5,
-        FirstDelayMinutes: 3,
+        PostponeMinutes: 3,
+        FirstDelayMinutes: 2,
         new Dictionary<HardshipLevel, LevelRules>
         {
             [HardshipLevel.Easy] = new(300, 300, 15, 60),

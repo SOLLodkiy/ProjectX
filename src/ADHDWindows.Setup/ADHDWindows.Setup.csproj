@@ -26,8 +26,9 @@
     <Reference Include="System.Web.Extensions" />
   </ItemGroup>
 
-  <!-- Имена записей в реестре общие с программой. -->
+  <!-- Имена записей в реестре и перенос окна между мониторами общие с программой. -->
   <ItemGroup>
+    <Compile Include="..\ADHDWindows.App\Design\MonitorDrag.cs" Link="Shared\MonitorDrag.cs" />
     <Compile Include="..\ADHDWindows.Platform\Autostart.cs" Link="Shared\Autostart.cs" />
     <Compile Include="..\ADHDWindows.Modules.Locks\Sites\NativeHostKeys.cs" Link="Shared\NativeHostKeys.cs" />
   </ItemGroup>

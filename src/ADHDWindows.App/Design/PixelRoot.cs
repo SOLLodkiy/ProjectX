@@ -19,6 +19,7 @@ public class PixelRoot : Decorator
         new FrameworkPropertyMetadata(PixelScale.DefaultUiScale, (element, _) => ((PixelRoot)element).UpdateScale()));
 
     private readonly ScaleTransform _scale = new();
+    private int? _heldPixels;
 
     public PixelRoot()
     {
@@ -38,7 +39,7 @@ public class PixelRoot : Decorator
     }
 
     /// <summary>Сколько пикселей экрана занимает один пиксель арта.</summary>
-    public int DevicePixels => PixelScale.DevicePixels(VisualTreeHelper.GetDpi(this).DpiScaleX, UiScale);
+    public int DevicePixels => _heldPixels ?? PixelScale.DevicePixels(VisualTreeHelper.GetDpi(this).DpiScaleX, UiScale);
 
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
     {
@@ -49,9 +50,16 @@ public class PixelRoot : Decorator
     /// <summary>Пересчитывает масштаб. На экране вызывается сам при смене монитора.</summary>
     public void UpdateScale()
     {
-        var factor = PixelScale.LayoutFactor(VisualTreeHelper.GetDpi(this).DpiScaleX, UiScale);
+        var factor = DevicePixels / VisualTreeHelper.GetDpi(this).DpiScaleX;
         _scale.ScaleX = factor;
         _scale.ScaleY = factor;
+    }
+
+    /// <summary>Пока окно тащат, размер пикселя арта на экране не меняется, даже если сменился монитор.</summary>
+    internal void HoldPixels(bool hold)
+    {
+        _heldPixels = hold ? DevicePixels : null;
+        UpdateScale();
     }
 
     private static void OnScrollChanged(object sender, ScrollChangedEventArgs e)

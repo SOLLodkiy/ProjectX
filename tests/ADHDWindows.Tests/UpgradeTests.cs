@@ -52,7 +52,7 @@ public sealed class UpgradeCatalogTests : IDisposable
     {
         var branches = LoadRepository(_log);
         Assert.Empty(_log.Errors);
-        Assert.Equal(["clicks", "time", "keyboard", "passive", "quests", "hardships", "economy", "events", "stars"], branches.Select(branch => branch.Id));
+        Assert.Equal(["clicks", "keyboard", "time", "passive", "quests", "events", "hardships", "economy", "stars"], branches.Select(branch => branch.Id));
 
         var all = branches.SelectMany(branch => branch.Upgrades).ToList();
         Assert.Contains(all, upgrade => upgrade.Effect == UpgradeEffects.IncomeBonus && upgrade.Strings("source").Contains(ClicksModule.IncomeSource));
@@ -414,7 +414,7 @@ public sealed class UpgradeModulesTests : IDisposable
         Assert.Equal(["clicks", "upgrades"], _host.Running.Select(module => module.Id).Order());
         Assert.Empty(_log.Errors);
         Assert.NotNull(_shop);
-        Assert.Equal(["clicks", "time", "keyboard", "passive", "quests", "hardships", "economy", "events", "stars"], _shop.Branches.Select(branch => branch.Id));
+        Assert.Equal(["clicks", "keyboard", "time", "passive", "quests", "events", "hardships", "economy", "stars"], _shop.Branches.Select(branch => branch.Id));
     }
 
     [Fact]

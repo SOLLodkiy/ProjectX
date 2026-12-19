@@ -1,7 +1,7 @@
 {
   // Доход просто за включённую программу. Формат записей описан в clicks.json.
   // Эффекты: passive.generator (amount монеток в минуту за уровень), passive.interest (раз в час percent процентов баланса, не больше cap монеток за уровень).
-  "branch": { "id": "passive", "name": "Пассив", "icon": "piggy", "order": 4 },
+  "branch": { "id": "passive", "name": "Пассивный", "icon": "piggy", "group": "Доход", "order": 4 },
   "upgrades": [
     {
       "id": "passive.generator",

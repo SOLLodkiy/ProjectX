@@ -89,7 +89,7 @@ public sealed class RockfallHardship : OverlayHardship
     {
         _random = new Random();
         var spread = new Spread(_random);
-        var (minSize, maxSize) = spread.Vary(30, 80);
+        var (minSize, maxSize) = spread.Vary(60, 150);
         var (minPause, maxPause) = spread.Vary(1, 3);
         lock (_lock)
         {

@@ -31,7 +31,7 @@ public static partial class UpgradeCatalog
 
     internal static IReadOnlyList<UpgradeBranch> Build(IReadOnlyList<(string Key, BranchFile File)> files, ILog log, PriceSpread? spread = null)
     {
-        var branches = new List<(string Id, string Name, string Icon, int Order)>();
+        var branches = new List<(string Id, string Name, string Icon, string? Group, int Order)>();
         var upgrades = new Dictionary<string, UpgradeDefinition>(StringComparer.Ordinal);
         var order = new List<string>();
 
@@ -57,7 +57,7 @@ public static partial class UpgradeCatalog
                 continue;
             }
 
-            branches.Add((branchId, info.Name.Trim(), info.Icon ?? "star", info.Order));
+            branches.Add((branchId, info.Name.Trim(), info.Icon ?? "star", info.Group, info.Order));
             foreach (var record in file.Upgrades ?? [])
             {
                 if (Parse(record, branchId, currency, out var problem) is not { } upgrade)
@@ -88,7 +88,8 @@ public static partial class UpgradeCatalog
                 order.Where(upgrades.ContainsKey)
                     .Select(id => upgrades[id] with { Spread = spread ?? PriceSpread.None })
                     .Where(upgrade => upgrade.Branch == branch.Id)
-                    .ToList()))
+                    .ToList(),
+                branch.Group))
             .ToList();
     }
 
@@ -217,7 +218,7 @@ public static partial class UpgradeCatalog
 
     internal sealed record BranchFile(BranchInfo? Branch, List<UpgradeRecord?>? Upgrades);
 
-    internal sealed record BranchInfo(string? Id, string? Name, string? Icon, int Order = 0, string? Currency = null);
+    internal sealed record BranchInfo(string? Id, string? Name, string? Icon, int Order = 0, string? Currency = null, string? Group = null);
 
     internal sealed record UpgradeRecord(
         string? Id,

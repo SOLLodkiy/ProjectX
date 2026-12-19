@@ -1,7 +1,7 @@
 {
   // Доход за набор текста: считается только число нажатий, сами клавиши нигде не сохраняются. Формат записей описан в clicks.json.
   // Эффекты: keyboard.typing (монетка за каждые per нажатий), keyboard.session (+percent процентов за уровень, если печатать дольше minutes минут).
-  "branch": { "id": "keyboard", "name": "Клавиатура", "icon": "keyboard", "order": 3 },
+  "branch": { "id": "keyboard", "name": "Клавиатура", "icon": "keyboard", "group": "Доход", "order": 2 },
   "upgrades": [
     {
       "id": "keyboard.typing",

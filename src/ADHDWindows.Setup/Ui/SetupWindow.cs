@@ -11,6 +11,7 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using ADHDWindows.App.Design;
 using ADHDWindows.Setup.Engine;
 
 namespace ADHDWindows.Setup.Ui
@@ -44,6 +45,8 @@ namespace ADHDWindows.Setup.Ui
         private readonly List<Action> _drawers = new List<Action>();
         private readonly Stopwatch _clock = Stopwatch.StartNew();
         private readonly ScaleTransform _scale = new ScaleTransform();
+        private readonly MonitorDrag _drag;
+        private double _artPixel;
         private TimeSpan _last;
         private string _dir;
         private bool _autostart = true;
@@ -64,6 +67,7 @@ namespace ADHDWindows.Setup.Ui
             UseLayoutRounding = true;
 
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            _drag = new MonitorDrag(this, () => ApplyDpi(VisualTreeHelper.GetDpi(this).DpiScaleX));
             ApplyDpi(VisualTreeHelper.GetDpi(this).DpiScaleX);
             SourceInitialized += (_, _) =>
             {
@@ -82,7 +86,7 @@ namespace ADHDWindows.Setup.Ui
             {
                 if (e.ButtonState == MouseButtonState.Pressed && e.GetPosition(root).Y < BannerTop)
                 {
-                    DragMove();
+                    _drag.Drag();
                 }
             };
             Closing += (_, e) => e.Cancel = _busy;
@@ -113,7 +117,12 @@ namespace ADHDWindows.Setup.Ui
         /// <summary>Пиксель арта всегда равен целому числу пикселей экрана.</summary>
         private void ApplyDpi(double dpi)
         {
-            var unit = Math.Max(1, Math.Round(ArtScale * dpi, MidpointRounding.AwayFromZero)) / dpi;
+            if (!_drag.Dragging)
+            {
+                _artPixel = Math.Max(1, Math.Round(ArtScale * dpi, MidpointRounding.AwayFromZero));
+            }
+
+            var unit = _artPixel / dpi;
             _scale.ScaleX = _scale.ScaleY = unit;
             Width = ArtWidth * unit;
             Height = ArtHeight * unit;

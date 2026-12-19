@@ -1,6 +1,6 @@
 {
   // Улучшения хронометража. Формат записей описан в clicks.json.
-  "branch": { "id": "time", "name": "Хронометраж", "icon": "clock", "order": 2 },
+  "branch": { "id": "time", "name": "Видео и игры", "icon": "clock", "group": "Доход", "order": 3 },
   "upgrades": [
     {
       "id": "time.video",

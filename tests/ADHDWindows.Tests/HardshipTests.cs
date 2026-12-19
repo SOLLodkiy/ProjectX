@@ -131,13 +131,13 @@ public sealed class HardshipSchedulerTests : IDisposable
     }
 
     [Fact]
-    public void Interval_has_a_spread_of_five_minutes()
+    public void Interval_has_a_spread_of_four_minutes()
     {
         for (var seed = 0; seed < 20; seed++)
         {
             using var scheduler = Create([Easy], seed);
             var delay = scheduler.Next - _clock.GetUtcNow();
-            Assert.InRange(delay.TotalMinutes, 15, 25);
+            Assert.InRange(delay.TotalMinutes, 8, 16);
             scheduler.Cancel();
             _store.Remove("saves/" + HardshipScheduler.NextSave);
         }
@@ -152,7 +152,7 @@ public sealed class HardshipSchedulerTests : IDisposable
 
         Assert.Empty(_events.OfType<HardshipWarned>());
         Assert.Empty(_running);
-        Assert.Equal(_clock.GetUtcNow() + TimeSpan.FromMinutes(5), scheduler.Next);
+        Assert.Equal(_clock.GetUtcNow() + TimeSpan.FromMinutes(3), scheduler.Next);
     }
 
     [Fact]
@@ -380,7 +380,7 @@ public sealed class HardshipSchedulerTests : IDisposable
 
         Assert.Empty(_log.Errors);
         Assert.Empty(_log.Warnings);
-        Assert.Equal(20, rules.IntervalMinutes);
+        Assert.Equal(12, rules.IntervalMinutes);
         Assert.Equal(new LevelRules(120, 180, 25, new PriceSpread(15).Apply("hardship:skip:Medium", 120)), rules.For(HardshipLevel.Medium));
         Assert.Equal(0.5m, rules.For(HardshipMode.Off).Multiplier);
         Assert.Equal([1d, 2d, 3d], rules.For(HardshipMode.Hardcore).Weights);

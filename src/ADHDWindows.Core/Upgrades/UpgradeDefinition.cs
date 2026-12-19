@@ -108,4 +108,5 @@ public sealed record UpgradeDefinition(
 }
 
 /// <summary>Ветка магазина: один файл data/upgrades/*.json.</summary>
-public sealed record UpgradeBranch(string Id, string Name, string Icon, int Order, IReadOnlyList<UpgradeDefinition> Upgrades);
+/// <param name="Group">Общий заголовок соседних вкладок, например «Доход».</param>
+public sealed record UpgradeBranch(string Id, string Name, string Icon, int Order, IReadOnlyList<UpgradeDefinition> Upgrades, string? Group = null);

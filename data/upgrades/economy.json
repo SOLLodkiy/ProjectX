@@ -2,7 +2,7 @@
   // Скидки на разблокировку программ, игр и сайтов. Формат записей описан в clicks.json. Все скидки вместе не больше 90%.
   // Эффекты: locks.discount (дешевле на percent процентов за уровень; kind — program, game или site, без него всё),
   // locks.coupon (скидка на первую покупку дня), locks.lucky (шанс percent процентов за уровень получить покупку бесплатно).
-  "branch": { "id": "economy", "name": "Экономия", "icon": "ticket", "order": 7 },
+  "branch": { "id": "economy", "name": "Скидки", "icon": "ticket", "group": "Игра", "order": 8 },
   "upgrades": [
     {
       "id": "economy.discount",

@@ -11,18 +11,18 @@ using ADHDWindows.Core.Upgrades;
 namespace ADHDWindows.App.Shop;
 
 /// <summary>
-/// Окно магазина: вкладка на каждую ветку, строка на каждое улучшение. Строки обновляются на месте,
+/// Окно магазина: вкладка слева на каждую ветку, строка на каждое улучшение. Строки обновляются на месте,
 /// поэтому покупка не сбрасывает выбранную вкладку и прокрутку.
 /// </summary>
 internal sealed class ShopWindow : PixelWindow
 {
-    private const int ContentWidth = 280;
-    private const int RowsHeight = 190;
+    private const int ContentWidth = 364;
+    private const int RowsHeight = 236;
 
     private readonly TextCatalog _texts;
     private readonly Action<string> _onBuy;
     private readonly PixelText _balance = new() { VerticalAlignment = VerticalAlignment.Center };
-    private readonly TabControl _tabs = new() { Height = RowsHeight + 20 };
+    private readonly TabControl _tabs = new() { Height = RowsHeight };
     private readonly PixelText _stars = new() { VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
     private readonly PixelImage _starIcon = new() { Sprite = "star", Margin = new Thickness(8, 0, 4, 0), Visibility = Visibility.Collapsed };
     private readonly PixelText _empty;
@@ -45,6 +45,7 @@ internal sealed class ShopWindow : PixelWindow
         balanceRow.Children.Add(_stars);
         layout.Children.Add(balanceRow);
 
+        _tabs.SetResourceReference(StyleProperty, "Tabs.Side");
         _empty = new PixelText { Text = texts.Get("shop.empty"), Wrap = true, Visibility = Visibility.Collapsed };
         layout.Children.Add(_empty);
         layout.Children.Add(_tabs);
@@ -122,6 +123,7 @@ internal sealed class ShopWindow : PixelWindow
         _tabs.Items.Clear();
         _rows.Clear();
         (Prestige.Parent as Panel)?.Children.Remove(Prestige);
+        string? group = null;
         foreach (var branch in branches.Where(branch => branch.Offers.Count > 0))
         {
             var list = new StackPanel();
@@ -137,9 +139,11 @@ internal sealed class ShopWindow : PixelWindow
                 list.Children.Add(row);
             }
 
-            var tab = new TabItem
+            var tab = new SideTab
             {
                 Header = branch.Name,
+                Icon = branch.Icon,
+                Group = branch.Group == group ? null : branch.Group,
                 Tag = branch.Id,
                 Content = new ScrollViewer
                 {
@@ -148,6 +152,7 @@ internal sealed class ShopWindow : PixelWindow
                     Focusable = false,
                 },
             };
+            group = branch.Group;
             AutomationProperties.SetAutomationId(tab, "shop.branch:" + branch.Id);
             _tabs.Items.Add(tab);
         }

@@ -35,6 +35,7 @@ public sealed class LocksModule : IModule
     private const int QueueLimit = 512;
 
     private static readonly TimeSpan ScanInterval = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan LaunchInterval = TimeSpan.FromMilliseconds(200);
     private static readonly TimeSpan LibraryInterval = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan BrowserCheckPause = TimeSpan.FromMilliseconds(500);
@@ -313,7 +314,14 @@ public sealed class LocksModule : IModule
                 Execute(command);
             }
 
+            // Второй экземпляр программы живёт доли секунды, поэтому запуски проверяются чаще окон.
+            Execute(_engine!.WatchLaunches);
             var delay = nextScan - DateTime.UtcNow;
+            if (_engine.HasLocks && delay > LaunchInterval)
+            {
+                delay = LaunchInterval;
+            }
+
             if (delay > TimeSpan.Zero)
             {
                 _wake.Wait(delay);

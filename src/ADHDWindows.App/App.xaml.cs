@@ -149,7 +149,7 @@ public partial class App : Application
                 () => _questScreen.Open(),
                 () => _progressScreen.Open(),
                 () => _statsScreen.Open(),
-                () => _lockScreen.Open(),
+                () => _lockScreen.OpenFromMenu(),
                 () => Shutdown(),
                 _hotkey.ToString(),
                 _hardshipScreen.Fill,

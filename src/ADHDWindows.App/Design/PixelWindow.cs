@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using ADHDWindows.Core.Pixels;
 using ADHDWindows.Platform;
 
@@ -16,8 +17,11 @@ public class PixelWindow : Window
     public static readonly DependencyProperty IconSpriteProperty = DependencyProperty.Register(
         nameof(IconSprite), typeof(string), typeof(PixelWindow), new FrameworkPropertyMetadata("app_icon"));
 
+    private readonly MonitorDrag _drag;
+
     public PixelWindow()
     {
+        _drag = new MonitorDrag(this, () => Root?.HoldPixels(false));
         SetResourceReference(StyleProperty, typeof(PixelWindow));
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
@@ -49,6 +53,8 @@ public class PixelWindow : Window
         set => SetValue(IconSpriteProperty, value);
     }
 
+    private PixelRoot? Root => VisualTreeHelper.GetChildrenCount(this) > 0 ? GetVisualChild(0) as PixelRoot : null;
+
     public override void OnApplyTemplate()
     {
         base.OnApplyTemplate();
@@ -63,11 +69,18 @@ public class PixelWindow : Window
         }
     }
 
+    /// <param name="move">Двигает окно и возвращается, когда его отпустили.</param>
+    internal void DragBy(Action move)
+    {
+        Root?.HoldPixels(true);
+        _drag.Drag(move);
+    }
+
     private void OnTitleBarPressed(object sender, MouseButtonEventArgs e)
     {
         if (e.ButtonState == MouseButtonState.Pressed)
         {
-            DragMove();
+            DragBy(DragMove);
         }
     }
 }

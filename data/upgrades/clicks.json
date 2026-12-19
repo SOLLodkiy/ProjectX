@@ -1,5 +1,6 @@
 {
   // Ветка магазина. Каждый файл в data/upgrades — одна ветка, порядок вкладок задаёт order.
+  // Соседние ветки с одинаковым group стоят под общим заголовком.
   // Запись улучшения: id — постоянный код покупки, effect и params — что делает улучшение,
   // price — цена первого уровня, growth — во сколько раз дорожает каждый следующий, maxLevel — число уровней,
   // requires — нужные уровни других улучшений: { "код": уровень }.
@@ -11,7 +12,7 @@
   // Необязательное поле ветки currency: stars — цены в звёздах престижа (stars.json).
   // Эффекты других веток описаны в их файлах.
   // Источники дохода: click, click.right, click.middle, scroll, typing, video, music, game, passive, interest, quest, hardship, event, chest.
-  "branch": { "id": "clicks", "name": "Клики", "icon": "cursor", "order": 1 },
+  "branch": { "id": "clicks", "name": "Клики", "icon": "cursor", "group": "Доход", "order": 1 },
   "upgrades": [
     {
       "id": "clicks.left.plus",

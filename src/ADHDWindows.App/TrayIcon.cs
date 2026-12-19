@@ -32,68 +32,27 @@ internal sealed class TrayIcon : IDisposable
             menu.Items.Add(new ToolStripSeparator());
         }
 
-        if (actions.Hud is { } hud)
-        {
-            menu.Items.Add(BuildHudMenu(texts, hud));
-            menu.Items.Add(new ToolStripSeparator());
-        }
-
-        if (actions.FillHardships is { } fillHardships)
-        {
-            // Состояние усложнений меняется, поэтому подменю строится заново при каждом открытии.
-            var hardships = new ToolStripMenuItem(texts.Get("tray.hardships"));
-            hardships.DropDownItems.Add(new ToolStripMenuItem("…") { Enabled = false });
-            hardships.DropDownOpening += (_, _) => fillHardships(hardships);
-            menu.Items.Add(hardships);
-        }
-
-        if (actions.FillEvents is { } fillEvents)
-        {
-            var events = new ToolStripMenuItem(texts.Get("tray.events"));
-            events.DropDownItems.Add(new ToolStripMenuItem("…") { Enabled = false });
-            events.DropDownOpening += (_, _) => fillEvents(events);
-            menu.Items.Add(events);
-        }
-
+        // Траты, потом занятия, потом управление игрой. Порядок тот же, что у кнопок панели HUD.
         menu.Items.Add(texts.Get("tray.shop"), null, (_, _) => actions.OnShop());
-        if (actions.OnCosmetics is { } onCosmetics)
-        {
-            menu.Items.Add(texts.Get("tray.cosmetics"), null, (_, _) => onCosmetics());
-        }
+        menu.Items.Add(texts.Get("tray.locks"), null, (_, _) => actions.OnLocks());
+        AddOptional(menu, texts.Get("tray.cosmetics"), actions.OnCosmetics);
+        menu.Items.Add(new ToolStripSeparator());
 
         menu.Items.Add(texts.Get("tray.quests"), null, (_, _) => actions.OnQuests());
-        if (actions.OnBets is { } onBets)
-        {
-            menu.Items.Add(texts.Get("tray.bets"), null, (_, _) => onBets());
-        }
-
-        if (actions.OnCards is { } onCards)
-        {
-            menu.Items.Add(texts.Get("tray.cards"), null, (_, _) => onCards());
-        }
-
+        AddOptional(menu, texts.Get("tray.bets"), actions.OnBets);
+        AddOptional(menu, texts.Get("tray.cards"), actions.OnCards);
         menu.Items.Add(texts.Get("tray.progress"), null, (_, _) => actions.OnProgress());
         menu.Items.Add(texts.Get("tray.stats"), null, (_, _) => actions.OnStats());
-        menu.Items.Add(texts.Get("tray.locks"), null, (_, _) => actions.OnLocks());
-        if (actions.Autostart is { } autostart)
+        menu.Items.Add(new ToolStripSeparator());
+
+        AddLive(menu, texts.Get("tray.hardships"), actions.FillHardships);
+        AddLive(menu, texts.Get("tray.events"), actions.FillEvents);
+        if (BuildSettings(texts, actions) is { HasDropDownItems: true } settings)
         {
-            // Запуск с Windows могут отключить в Диспетчере задач, поэтому отметка читается при каждом открытии меню.
-            var item = new ToolStripMenuItem(texts.Get("tray.autostart"));
-            item.Click += (_, _) =>
-            {
-                if (autostart.IsEnabled)
-                {
-                    autostart.Disable();
-                }
-                else
-                {
-                    autostart.Enable();
-                }
-            };
-            menu.Opening += (_, _) => item.Checked = autostart.IsEnabled;
-            menu.Items.Add(item);
+            menu.Items.Add(settings);
         }
 
+        menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(new ToolStripMenuItem(texts.Get("tray.emergency", actions.EmergencyHotkey)) { Enabled = false });
         menu.Items.Add(texts.Get("tray.exit"), null, (_, _) => actions.OnExit());
 
@@ -111,6 +70,58 @@ internal sealed class TrayIcon : IDisposable
         _icon.Visible = false;
         _icon.ContextMenuStrip?.Dispose();
         _icon.Dispose();
+    }
+
+    private static void AddOptional(ContextMenuStrip menu, string text, Action? action)
+    {
+        if (action is not null)
+        {
+            menu.Items.Add(text, null, (_, _) => action());
+        }
+    }
+
+    /// <summary>Подменю, состояние которого меняется: оно строится заново при каждом открытии.</summary>
+    private static void AddLive(ContextMenuStrip menu, string text, Action<ToolStripMenuItem>? fill)
+    {
+        if (fill is null)
+        {
+            return;
+        }
+
+        var item = new ToolStripMenuItem(text);
+        item.DropDownItems.Add(new ToolStripMenuItem("…") { Enabled = false });
+        item.DropDownOpening += (_, _) => fill(item);
+        menu.Items.Add(item);
+    }
+
+    private static ToolStripMenuItem BuildSettings(TextCatalog texts, TrayActions actions)
+    {
+        var settings = new ToolStripMenuItem(texts.Get("tray.settings"));
+        if (actions.Hud is { } hud)
+        {
+            settings.DropDownItems.Add(BuildHudMenu(texts, hud));
+        }
+
+        if (actions.Autostart is { } autostart)
+        {
+            // Запуск с Windows могут отключить в Диспетчере задач, поэтому отметка читается при каждом открытии меню.
+            var item = new ToolStripMenuItem(texts.Get("tray.autostart"));
+            item.Click += (_, _) =>
+            {
+                if (autostart.IsEnabled)
+                {
+                    autostart.Disable();
+                }
+                else
+                {
+                    autostart.Enable();
+                }
+            };
+            settings.DropDownOpening += (_, _) => item.Checked = autostart.IsEnabled;
+            settings.DropDownItems.Add(item);
+        }
+
+        return settings;
     }
 
     private static ToolStripMenuItem BuildHudMenu(TextCatalog texts, HudSettings hud)

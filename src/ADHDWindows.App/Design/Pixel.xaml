@@ -152,6 +152,62 @@
         </Setter>
     </Style>
 
+    <!-- Вкладки списком слева: для окон, где их больше, чем помещается в одну строку. -->
+    <Style x:Key="Tabs.Side" TargetType="TabControl" BasedOn="{StaticResource {x:Type TabControl}}">
+        <Setter Property="TabStripPlacement" Value="Left" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabControl">
+                    <Grid KeyboardNavigation.TabNavigation="Local">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,4,0" IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained" />
+                        <d:PixelFrame Grid.Column="1" Sprite="panel" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" />
+                        </d:PixelFrame>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="d:SideTab">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.text}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="d:SideTab">
+                    <StackPanel>
+                        <d:PixelText x:Name="Group" Text="{TemplateBinding Group}" Margin="4,5,0,2" IsHitTestVisible="False"
+                                     Foreground="{DynamicResource Brush.mist}" />
+                        <d:PixelFrame x:Name="Frame" Padding="4,2" TextElement.Foreground="{DynamicResource Brush.text}">
+                            <DockPanel Background="Transparent">
+                                <Grid Width="19">
+                                    <d:PixelImage Sprite="{TemplateBinding Icon}" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                </Grid>
+                                <ContentPresenter ContentSource="Header" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </d:PixelFrame>
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Group" Value="{x:Null}">
+                            <Setter TargetName="Group" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Frame" Property="Sprite" Value="list_hover" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Frame" Property="Sprite" Value="list_selected" />
+                            <Setter TargetName="Frame" Property="TextElement.Foreground" Value="{DynamicResource Brush.gold}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style TargetType="ListBox">
         <Setter Property="Foreground" Value="{DynamicResource Brush.text}" />
         <Setter Property="Background" Value="{x:Null}" />

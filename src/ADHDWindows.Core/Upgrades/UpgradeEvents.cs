@@ -25,7 +25,7 @@ public sealed record UpgradeOffer(UpgradeDefinition Upgrade, int Level, long? Ne
     public bool IsLocked => Missing.Count > 0;
 }
 
-public sealed record UpgradeShopBranch(string Id, string Name, string Icon, IReadOnlyList<UpgradeOffer> Offers)
+public sealed record UpgradeShopBranch(string Id, string Name, string Icon, IReadOnlyList<UpgradeOffer> Offers, string? Group = null)
 {
     public UpgradeCurrency Currency => Offers.Count > 0 ? Offers[0].Upgrade.Currency : UpgradeCurrency.Coins;
 }

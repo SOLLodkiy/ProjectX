@@ -24,6 +24,8 @@ internal sealed class LockScreenWindow : PixelWindow
     private readonly Action<string> _onBuy;
     private readonly PixelText _balance = new();
     private readonly StackPanel _rows = new();
+    private readonly ScrollViewer _scroll;
+    private readonly Dictionary<string, PixelFrame> _frames = new(StringComparer.Ordinal);
     private readonly Dictionary<PixelButton, long> _buttons = [];
     private readonly StackPanel _layout = new() { Width = ContentWidth };
 
@@ -53,13 +55,14 @@ internal sealed class LockScreenWindow : PixelWindow
         balanceRow.Children.Add(_balance);
         _layout.Children.Add(balanceRow);
 
-        _layout.Children.Add(new ScrollViewer
+        _scroll = new ScrollViewer
         {
             Content = _rows,
             MaxHeight = RowsHeight,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Focusable = false,
-        });
+        };
+        _layout.Children.Add(_scroll);
 
         var later = new PixelButton
         {
@@ -80,9 +83,10 @@ internal sealed class LockScreenWindow : PixelWindow
     {
         _rows.Children.Clear();
         _buttons.Clear();
+        _frames.Clear();
         foreach (var offer in offers)
         {
-            _rows.Children.Add(BuildRow(offer));
+            _rows.Children.Add(_frames[offer.Key] = BuildRow(offer));
         }
 
         ShowBalance(balance);
@@ -94,6 +98,23 @@ internal sealed class LockScreenWindow : PixelWindow
         foreach (var (button, price) in _buttons)
         {
             button.IsEnabled = balance >= price;
+        }
+    }
+
+    /// <summary>Показывает окно над остальными, не забирая фокус.</summary>
+    public void Raise()
+    {
+        Topmost = false;
+        Topmost = true;
+    }
+
+    /// <summary>Выделяет программу, которую только что пытались открыть.</summary>
+    public void Highlight(string key)
+    {
+        if (_frames.TryGetValue(key, out var row))
+        {
+            _scroll.ScrollToTop();
+            PixelAnimations.Flash(row);
         }
     }
 

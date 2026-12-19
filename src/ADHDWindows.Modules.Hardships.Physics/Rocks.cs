@@ -3,10 +3,10 @@ using ADHDWindows.Modules.Hardships.Screen;
 
 namespace ADHDWindows.Modules.Hardships.Physics;
 
-/// <summary>Настройки камнепада. Значения по умолчанию — базовые из идеи 014.</summary>
+/// <summary>Настройки камнепада. Значения по умолчанию — базовые из идеи 014, валуны крупнее по просьбе пользователя.</summary>
 public sealed record RockSettings(
-    double MinSize = 30,
-    double MaxSize = 80,
+    double MinSize = 60,
+    double MaxSize = 150,
     double MinPause = 1,
     double MaxPause = 3,
     double Gravity = 1100,
@@ -117,7 +117,9 @@ public static class RockArt
     {
         var units = Math.Max(6, (int)Math.Round(size / Scale));
         var bumps = Enumerable.Range(0, 7).Select(_ => 0.82 + (random.NextDouble() * 0.18)).ToArray();
-        var spots = Enumerable.Range(0, 3).Select(_ => (random.NextDouble() * 2 * Math.PI, 0.2 + (random.NextDouble() * 0.45))).ToArray();
+        var spots = Enumerable.Range(0, 4)
+            .Select(i => ((i * Math.PI / 2) + random.NextDouble(), 0.25 + (random.NextDouble() * 0.35), 0.12 + (random.NextDouble() * 0.14)))
+            .ToArray();
         var first = new Picture(units, units);
         var center = (units - 1) / 2.0;
         for (var y = 0; y < units; y++)
@@ -135,31 +137,34 @@ public static class RockArt
                 }
 
                 uint color;
-                if (distance > edge - (1.6 / units * 2))
+                if (distance > edge - (3.2 / units))
                 {
                     color = Colors.Ink;
                 }
-                else if (dx + dy > 0.55)
-                {
-                    color = Colors.Panel;
-                }
-                else if (dx + dy < -0.7)
-                {
-                    color = Colors.Mist;
-                }
                 else
                 {
-                    color = Colors.Line;
-                }
-
-                foreach (var (spotAngle, spotDistance) in spots)
-                {
-                    var sx = Math.Cos(spotAngle) * spotDistance;
-                    var sy = Math.Sin(spotAngle) * spotDistance;
-                    if (color != Colors.Ink && Math.Abs(dx - sx) < 0.12 && Math.Abs(dy - sy) < 0.12)
+                    // Свет слева сверху по выпуклому камню; границы тонов рассыпаны пиксельной сеткой.
+                    var depth = Math.Sqrt(Math.Max(0, 1 - Math.Min(1, distance * distance)));
+                    var light = (depth * 0.62) - (dx * 0.5) - (dy * 0.6);
+                    foreach (var (spotAngle, spotDistance, spotSize) in spots)
                     {
-                        color = Colors.Panel;
+                        var sx = dx - (Math.Cos(spotAngle) * spotDistance);
+                        var sy = dy - (Math.Sin(spotAngle) * spotDistance);
+                        var inside = Math.Sqrt((sx * sx) + (sy * sy)) / spotSize;
+                        if (inside < 1)
+                        {
+                            // Вмятина: ближний к свету край в тени, дальний освещён.
+                            light += inside < 0.75 ? -0.35 : (sx + sy) * 1.6 / spotSize * 0.3;
+                        }
                     }
+
+                    light += ((x + y) & 1) == 0 ? 0.05 : -0.05;
+                    color = light > 1.02 ? Colors.Text
+                        : light > 0.78 ? Colors.Mist
+                        : light > 0.5 ? 0xFF7D74A6
+                        : light > 0.18 ? Colors.Line
+                        : light > -0.2 ? Colors.PanelHi
+                        : Colors.Panel;
                 }
 
                 first[x, y] = color;

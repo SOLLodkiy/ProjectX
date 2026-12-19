@@ -34,7 +34,10 @@ public sealed class FallingField
 {
     private readonly Random _random;
     private readonly FallSettings _settings;
+    private const double SplashLife = 0.22;
+
     private readonly List<Particle> _particles = [];
+    private readonly List<(double X, double Age)> _splashes = [];
     private ScreenRect _area;
     private double _time;
 
@@ -78,22 +81,51 @@ public sealed class FallingField
             particle.X += _settings.Slant * seconds;
             if (particle.Y > _area.Bottom || particle.X > _area.Right + 50 || particle.X < _area.Left - 50)
             {
+                if (_settings.Splashes && particle.Y > _area.Bottom)
+                {
+                    _splashes.Add((particle.X, 0));
+                }
+
                 particle = Spawn(anywhere: false);
             }
 
             _particles[i] = particle;
             var sway = _settings.Sway > 0 ? Math.Sin((_time * 1.7) + particle.Phase) * _settings.Sway : 0;
-            output.Add(new ScreenRect((int)(particle.X + sway), (int)particle.Y, _settings.Width, _settings.Height));
+            _settings.Draw((int)(particle.X + sway), (int)particle.Y, particle.Depth, output);
+        }
+
+        for (var i = _splashes.Count - 1; i >= 0; i--)
+        {
+            var (x, age) = (_splashes[i].X, _splashes[i].Age + seconds);
+            if (age >= SplashLife)
+            {
+                _splashes.RemoveAt(i);
+                continue;
+            }
+
+            // Две капельки разлетаются в стороны по дуге.
+            _splashes[i] = (x, age);
+            var t = age / SplashLife;
+            var side = 3 + (int)(t * 12);
+            var y = _area.Bottom - 5 - (int)(Math.Sin(t * Math.PI) * 14);
+            output.Add(new ScreenRect((int)x - side, y, 3, 3));
+            output.Add(new ScreenRect((int)x + side, y, 3, 3));
         }
     }
 
-    private Particle Spawn(bool anywhere) => new()
+    private Particle Spawn(bool anywhere)
     {
-        X = _area.Left - (_settings.Slant * 0.5) + (_random.NextDouble() * _area.Width),
-        Y = anywhere ? _area.Top + (_random.NextDouble() * _area.Height) : _area.Top - _settings.Height - (_random.NextDouble() * 60),
-        Speed = _settings.MinSpeed + (_random.NextDouble() * (_settings.MaxSpeed - _settings.MinSpeed)),
-        Phase = _random.NextDouble() * Math.PI * 2,
-    };
+        // Ближние частицы крупнее и падают быстрее: у осадков появляется глубина.
+        var depth = _random.NextDouble();
+        return new Particle
+        {
+            X = _area.Left - (_settings.Slant * 0.5) + (_random.NextDouble() * _area.Width),
+            Y = anywhere ? _area.Top + (_random.NextDouble() * _area.Height) : _area.Top - _settings.Height - (_random.NextDouble() * 60),
+            Speed = _settings.MinSpeed + (depth * (_settings.MaxSpeed - _settings.MinSpeed)),
+            Phase = _random.NextDouble() * Math.PI * 2,
+            Depth = depth,
+        };
+    }
 
     private struct Particle
     {
@@ -101,15 +133,50 @@ public sealed class FallingField
         public double Y;
         public double Speed;
         public double Phase;
+        public double Depth;
     }
 }
 
-/// <summary>Параметры падающих частиц: размер в пикселях, скорость в пикселях в секунду, плотность.</summary>
-public sealed record FallSettings(int Width, int Height, double MinSpeed, double MaxSpeed, double Slant, double Sway, long AreaPerParticle, int MaxCount)
+/// <summary>Параметры падающих частиц: наибольший размер в пикселях, скорость в пикселях в секунду, плотность.</summary>
+public sealed record FallSettings(int Width, int Height, double MinSpeed, double MaxSpeed, double Slant, double Sway, long AreaPerParticle, int MaxCount, bool Splashes)
 {
-    public static readonly FallSettings Rain = new(3, 14, 700, 950, 90, 0, 9_000, 700);
+    public static readonly FallSettings Rain = new(3, 20, 600, 1050, 90, 0, 9_000, 700, true);
 
-    public static readonly FallSettings Snow = new(6, 6, 50, 110, 10, 18, 22_000, 300);
+    public static readonly FallSettings Snow = new(15, 15, 40, 120, 10, 18, 22_000, 300, false);
+
+    private const int Dot = 3;
+
+    /// <param name="depth">0 — далеко, 1 — у самого экрана.</param>
+    public void Draw(int x, int y, double depth, List<ScreenRect> output)
+    {
+        if (Splashes)
+        {
+            output.Add(new ScreenRect(x, y, depth < 0.5 ? Width - 1 : Width, (int)(Height * (0.4 + (depth * 0.6)))));
+            return;
+        }
+
+        if (depth < 0.45)
+        {
+            output.Add(new ScreenRect(x, y, Dot + 1, Dot + 1));
+        }
+        else if (depth < 0.8)
+        {
+            output.Add(new ScreenRect(x + Dot, y, Dot, Dot * 3));
+            output.Add(new ScreenRect(x, y + Dot, Dot * 3, Dot));
+        }
+        else
+        {
+            // Крупная снежинка 5×5: крест и четыре луча по углам.
+            output.Add(new ScreenRect(x + (Dot * 2), y, Dot, Height));
+            output.Add(new ScreenRect(x, y + (Dot * 2), Width, Dot));
+            foreach (var (column, row) in Corners)
+            {
+                output.Add(new ScreenRect(x + (column * Dot), y + (row * Dot), Dot, Dot));
+            }
+        }
+    }
+
+    private static readonly (int Column, int Row)[] Corners = [(1, 1), (3, 1), (1, 3), (3, 3)];
 }
 
 /// <summary>

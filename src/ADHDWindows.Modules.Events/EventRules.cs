@@ -27,11 +27,11 @@ public sealed record EventRules(
     public static EventRule DefaultRule { get; } = new(1, 60, 0);
 
     public static EventRules Default { get; } = new(
-        IntervalMinutes: 22.5,
-        SpreadMinutes: 7.5,
-        FirstDelayMinutes: 4,
+        IntervalMinutes: 12,
+        SpreadMinutes: 4,
+        FirstDelayMinutes: 3,
         PostponeMinutes: 3,
-        HardshipGapSeconds: 90,
+        HardshipGapSeconds: 60,
         new Dictionary<RandomEventFrequency, double>
         {
             [RandomEventFrequency.Off] = 0,

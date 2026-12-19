@@ -16,22 +16,22 @@ namespace ADHDWindows.App.Cosmetics;
 /// </summary>
 internal sealed class CosmeticsWindow : PixelWindow
 {
-    private const int ContentWidth = 300;
+    private const int ContentWidth = 380;
     private const int RowsHeight = 210;
 
-    private static readonly (string Tab, CosmeticSlot[] Slots)[] Tabs =
+    private static readonly (string Tab, string Icon, CosmeticSlot[] Slots)[] Tabs =
     [
-        ("cursor", [CosmeticSlot.Cursor]),
-        ("theme", [CosmeticSlot.Theme]),
-        ("coin", [CosmeticSlot.Coin]),
-        ("effects", [CosmeticSlot.Trail, CosmeticSlot.Click, CosmeticSlot.Purchase]),
-        ("pet", [CosmeticSlot.Pet]),
+        ("cursor", "cursor", [CosmeticSlot.Cursor]),
+        ("theme", "moon", [CosmeticSlot.Theme]),
+        ("coin", "coin", [CosmeticSlot.Coin]),
+        ("effects", "star", [CosmeticSlot.Trail, CosmeticSlot.Click, CosmeticSlot.Purchase]),
+        ("pet", "heart", [CosmeticSlot.Pet]),
     ];
 
     private readonly TextCatalog _texts;
     private readonly IEventBus _events;
     private readonly PixelText _balance = new() { VerticalAlignment = VerticalAlignment.Center };
-    private readonly TabControl _tabs = new() { Height = RowsHeight + 20 };
+    private readonly TabControl _tabs = new() { Height = RowsHeight };
     private readonly Dictionary<string, CosmeticRow> _rows = new(StringComparer.Ordinal);
     private readonly Dictionary<CosmeticSlot, CosmeticRow> _standard = [];
     private readonly PixelButton _effectsToggle;
@@ -47,6 +47,7 @@ internal sealed class CosmeticsWindow : PixelWindow
         Title = texts.Get("cosmetics.title");
         IconSprite = "star";
 
+        _tabs.SetResourceReference(StyleProperty, "Tabs.Side");
         var layout = new StackPanel { Width = ContentWidth };
         var balanceRow = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
         balanceRow.Children.Add(new PixelImage { Sprite = "coin", Margin = new Thickness(0, 0, 4, 0) });
@@ -137,7 +138,7 @@ internal sealed class CosmeticsWindow : PixelWindow
         _tabs.Items.Clear();
         _rows.Clear();
         _standard.Clear();
-        foreach (var (tab, slots) in Tabs)
+        foreach (var (tab, icon, slots) in Tabs)
         {
             var list = new StackPanel();
             if (tab == "effects")
@@ -179,19 +180,20 @@ internal sealed class CosmeticsWindow : PixelWindow
                 }
             }
 
-            AddTab(tab, list);
+            AddTab(tab, icon, list);
         }
 
         Detach(_soundPanel);
-        AddTab("sound", _soundPanel);
+        AddTab("sound", "note", _soundPanel);
         _tabs.SelectedItem = _tabs.Items.OfType<TabItem>().FirstOrDefault(tab => (string)tab.Tag == selected)
             ?? _tabs.Items.OfType<TabItem>().FirstOrDefault();
     }
 
-    private void AddTab(string id, UIElement content)
+    private void AddTab(string id, string icon, UIElement content)
     {
-        var tab = new TabItem
+        var tab = new SideTab
         {
+            Icon = icon,
             Header = _texts.Get($"cosmetics.tab.{id}"),
             Tag = id,
             Content = new ScrollViewer
